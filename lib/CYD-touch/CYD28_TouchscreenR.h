@@ -52,7 +52,7 @@
 #endif
 
 #ifndef CYD28_TouchR_Z_THRESH
-#define CYD28_TouchR_Z_THRESH 300
+#define CYD28_TouchR_Z_THRESH 200
 #endif
 #ifndef CYD28_TouchR_Z_THRES_INT
 #define CYD28_TouchR_Z_THRES_INT 75

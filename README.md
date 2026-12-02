@@ -69,8 +69,8 @@ Flash straight from Chrome, Edge, or Brave over USB with zero tools installed:
 ### Option 2: `esptool` CLI
 A prebuilt merged binary (`bootloader.bin` + `partitions.bin` + `firmware.bin`, ready to flash at address `0x0`) is included in [`firmware/Slender-CYD-2432S028-merged.bin`](./firmware/Slender-CYD-2432S028-merged.bin):
 
-- **Merged binary size**: `3,964,928` bytes (`0x3c8000`)
-- **SHA-256**: `2b2ba0f540722600a7ae21d57906f763f136a6a7070a4020aee7b948a424f716`
+- **Merged binary size**: `3,965,808` bytes (`0x3c8370`)
+- **SHA-256**: `30fb76f41014b07d8fc716b754bafd1ab42ae54687d13876c383a2b68ec86940`
 
 Flash using `esptool` (replace `COMx` or `/dev/ttyUSB0` with your CYD serial port):
 

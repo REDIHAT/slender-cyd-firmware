@@ -703,7 +703,7 @@ int loopOptions(
         }
         // Tap-to-select: a tap on a different item just selects it (redraw); a second tap on the
         // item that's already selected fires SelPress to execute it, same as the physical button.
-        if (useTapToSelect && touchPoint.pressed) {
+        if (useTapToSelect && touchPoint.pressed && touchPoint.y < tftHeight) {
             for (size_t i = 0; i < options.size(); i++) {
                 if (options[i].enabled && options[i].contain(touchPoint.x, touchPoint.y)) {
                     if (static_cast<int>(i) == index) SelPress = true;

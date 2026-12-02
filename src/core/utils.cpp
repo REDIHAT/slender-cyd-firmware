@@ -249,15 +249,29 @@ void touchHeatMap(struct BruceTouchPoint t) {
     // The footer band always reads as PREV/SEL/NEXT (the labels TouchFooter() draws there).
     // Everything above it is opt-out via touchZoneOutsideFooterEnabled, so a screen that wants to
     // hit-test raw taps itself (see loopOptions()) can turn zone-reading off without losing the footer.
-    if (t.y <= tftHeight && !touchZoneOutsideFooterEnabled) return;
+    if (t.y < tftHeight && !touchZoneOutsideFooterEnabled) return;
 
-    if (t.x > third_x * 0 && t.x < third_x * 1) PrevPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && ((t.y > third_y && t.y < third_y * 2) || t.y > tftHeight))
-        SelPress = true;
-    if (t.x > third_x * 2 && t.x < third_x * 3 && t.y > third_y) NextPress = true;
-    if (t.x > third_x * 2 && t.x < third_x * 3 && t.y < third_y) EscPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && t.y < third_y) UpPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && t.y > third_y * 2 && t.y < third_y * 3) DownPress = true;
+    if (t.y >= tftHeight) {
+        // Match TouchFooter label centers cleanly (SEL spans central quarter with generous margins
+        // so edge-adjacent portrait NEXT/PREV taps never accidentally trigger SEL, with zero dead seams).
+        const int selMinX = (tftWidth * 3) / 8;
+        const int selMaxX = (tftWidth * 5) / 8;
+        if (t.x < selMinX) PrevPress = true;
+        else if (t.x <= selMaxX) SelPress = true;
+        else NextPress = true;
+        return;
+    }
+
+    if (t.x < third_x) {
+        PrevPress = true;
+    } else if (t.x < third_x * 2) {
+        if (t.y < third_y) UpPress = true;
+        else if (t.y < third_y * 2) SelPress = true;
+        else DownPress = true;
+    } else {
+        if (t.y < third_y) EscPress = true;
+        else NextPress = true;
+    }
     /*
                         Touch area Map
                 ________________________________ 0

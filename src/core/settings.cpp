@@ -2047,9 +2047,9 @@ void calibrateTouch() {
         tft.fillRect(0, _h - 30, 30, 30, bruceConfig.bgColor);
         tft.fillRect(_w - 30, 0, 30, 30, bruceConfig.bgColor);
         tft.fillRect(_w - 30, _h - 30, 30, 30, bruceConfig.bgColor);
-        const int16_t edge = 0;
-        const int16_t len = 28;
-        const int16_t head = 8;
+        const int16_t edge = 2;
+        const int16_t len = 18;
+        const int16_t head = 7;
         const bool right = corner == 1 || corner == 2;
         const bool bottom = corner >= 2;
         const int16_t x0 = right ? _w - edge : edge;
@@ -2078,23 +2078,58 @@ void calibrateTouch() {
             logRaw("release");
             delay(10);
         }
-        while (!touch.touched()) {
-            logRaw("wait");
-            delay(10);
-        }
 
-        uint32_t sx = 0;
-        uint32_t sy = 0;
-        const uint8_t samples = 6;
-        for (uint8_t i = 0; i < samples; ++i) {
-            auto p = touch.getPointRaw();
-            sx += p.x;
-            sy += p.y;
-            delay(18);
+        const uint8_t samples = 12;
+        uint16_t xs[samples];
+        uint16_t ys[samples];
+        uint8_t good = 0;
+
+        while (good < 4) {
+            while (!touch.touched()) {
+                logRaw("wait");
+                delay(10);
+            }
+            // Wait for resistive sheet pressure & capacitance to settle after initial contact
+            delay(25);
+            if (!touch.touched()) continue;
+
+            good = 0;
+            for (uint8_t i = 0; i < samples; ++i) {
+                if (!touch.touched()) break;
+                auto p = touch.getPointRaw();
+                if (p.z > 0) {
+                    xs[good] = p.x;
+                    ys[good] = p.y;
+                    good++;
+                }
+                delay(8);
+            }
         }
 
         while (touch.touched()) { delay(10); }
-        return RawTouchPoint{uint16_t(sx / samples), uint16_t(sy / samples)};
+
+        auto trimmedMedianMean = [](uint16_t *arr, uint8_t count) -> uint16_t {
+            for (uint8_t i = 1; i < count; ++i) {
+                uint16_t key = arr[i];
+                int8_t j = i - 1;
+                while (j >= 0 && arr[j] > key) {
+                    arr[j + 1] = arr[j];
+                    j--;
+                }
+                arr[j + 1] = key;
+            }
+            uint8_t lo = count / 4;
+            uint8_t hi = count - lo;
+            if (hi <= lo) {
+                lo = 0;
+                hi = count;
+            }
+            uint32_t sum = 0;
+            for (uint8_t idx = lo; idx < hi; ++idx) sum += arr[idx];
+            return uint16_t(sum / (hi - lo));
+        };
+
+        return RawTouchPoint{trimmedMedianMean(xs, good), trimmedMedianMean(ys, good)};
     };
 
     RawTouchPoint p[4];
@@ -2107,10 +2142,14 @@ void calibrateTouch() {
     const int32_t rightRawX = (int32_t(p[1].x) + p[2].x) / 2;
     const int32_t leftRawY = (int32_t(p[0].y) + p[3].y) / 2;
     const int32_t rightRawY = (int32_t(p[1].y) + p[2].y) / 2;
+    const int32_t topRawX = (int32_t(p[0].x) + p[1].x) / 2;
+    const int32_t botRawX = (int32_t(p[2].x) + p[3].x) / 2;
+    const int32_t topRawY = (int32_t(p[0].y) + p[1].y) / 2;
+    const int32_t botRawY = (int32_t(p[2].y) + p[3].y) / 2;
 
     const uint8_t swapXY = abs(rightRawX - leftRawX) < abs(rightRawY - leftRawY);
-    const uint8_t invertX = swapXY ? p[0].y > p[1].y : p[0].x > p[1].x;
-    const uint8_t invertY = swapXY ? p[0].x > p[3].x : p[0].y > p[3].y;
+    const uint8_t invertX = swapXY ? leftRawY > rightRawY : leftRawX > rightRawX;
+    const uint8_t invertY = swapXY ? topRawX > botRawX : topRawY > botRawY;
     // Same bit layout the Launcher stores (swapXY and invertX are inverted for compatibility with
     // the CYD28_TouchscreenR orientation handling), so both firmwares can share the NVS values.
     const uint8_t rot = !swapXY | (invertY << 1) | (!invertX << 2);

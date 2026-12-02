@@ -218,8 +218,14 @@ static int16_t besttwoavg(int16_t x, int16_t y, int16_t z) {
 }
 // ------------------------------------------------------------
 void CYD28_TouchR::update() {
-    int16_t data[6];
+    int16_t xs[3] = {0, 0, 0};
+    int16_t ys[3] = {0, 0, 0};
     int z;
+#if CYD28_TouchR_IRQ >= 0
+    if (!isrWake && digitalRead(CYD28_TouchR_IRQ) == LOW) {
+        isrWake = true;
+    }
+#endif
     if (!isrWake) return;
     if (!_started) return;
     uint32_t now = millis();
@@ -235,14 +241,28 @@ void CYD28_TouchR::update() {
     int16_t z2 = transfer16(0x91 /* X */) >> 3;
     z -= z2;
     if (z >= threshold) {
-        transfer16(0x91 /* X */); // dummy X measure, 1st is always noisy
-        data[0] = transfer16(0xD1 /* Y */) >> 3;
-        data[1] = transfer16(0x91 /* X */) >> 3; // make 3 x-y measurements
-        data[2] = transfer16(0xD1 /* Y */) >> 3;
-        data[3] = transfer16(0x91 /* X */) >> 3;
-    } else data[0] = data[1] = data[2] = data[3] = 0;
-    data[4] = transfer16(0xD0 /* Y */) >> 3;
-    data[5] = transfer16(0) >> 3;
+        // Settle X and Y axes separately with dedicated dummy conversions so X drive charge never
+        // bleeds into Y samples (which drives horizontal coordinates in portrait orientation).
+        delayMicroseconds(25);
+        (void)transfer16(0x91 /* X */);
+        delayMicroseconds(10);
+        xs[0] = transfer16(0x91 /* X */) >> 3;
+        delayMicroseconds(10);
+        xs[1] = transfer16(0x91 /* X */) >> 3;
+        delayMicroseconds(10);
+        xs[2] = transfer16(0xD1 /* Y dummy */) >> 3;
+
+        delayMicroseconds(30);
+        (void)transfer16(0xD1 /* Y */);
+        delayMicroseconds(10);
+        ys[0] = transfer16(0xD1 /* Y */) >> 3;
+        delayMicroseconds(10);
+        ys[1] = transfer16(0xD0 /* Y + prepare PENIRQ power-down */) >> 3;
+        ys[2] = transfer16(0) >> 3;
+    } else {
+        (void)transfer16(0xD0 /* power down + re-enable PENIRQ */);
+        (void)transfer16(0);
+    }
 
     digitalWrite(CYD28_TouchR_CS, HIGH);
 
@@ -250,6 +270,7 @@ void CYD28_TouchR::update() {
 
     if (z < 0) z = 0;
     if (z < threshold) {
+        msraw = now;
         zraw = 0;
         if (z < CYD28_TouchR_Z_THRES_INT) {
 #if CYD28_TouchR_IRQ >= 0
@@ -260,8 +281,8 @@ void CYD28_TouchR::update() {
     }
     zraw = z;
 
-    int16_t x = besttwoavg(data[0], data[2], data[4]);
-    int16_t y = besttwoavg(data[1], data[3], data[5]);
+    int16_t x = besttwoavg(xs[0], xs[1], xs[2]);
+    int16_t y = besttwoavg(ys[0], ys[1], ys[2]);
 
     if (z >= threshold) {
         msraw = now; // good read completed, set wait
@@ -272,23 +293,26 @@ void CYD28_TouchR::update() {
 }
 // ------------------------------------------------------------
 void CYD28_TouchR::convertRawXY(uint16_t *x, uint16_t *y) {
-    uint16_t x_tmp = *x, y_tmp = *y, xx, yy;
+    const int32_t x_tmp = *x;
+    const int32_t y_tmp = *y;
+    const int32_t rawX = touchCalibration_rotate ? y_tmp : x_tmp;
+    const int32_t rawY = touchCalibration_rotate ? x_tmp : y_tmp;
+    const int32_t dx = (int32_t)touchCalibration_x1 - (int32_t)touchCalibration_x0;
+    const int32_t dy = (int32_t)touchCalibration_y1 - (int32_t)touchCalibration_y0;
 
-    if (!touchCalibration_rotate) {
-        xx = (x_tmp - touchCalibration_x0) * sizeX_px / (touchCalibration_x1 - touchCalibration_x0);
-        yy = (y_tmp - touchCalibration_y0) * sizeY_px / (touchCalibration_y1 - touchCalibration_y0);
-        if (touchCalibration_invert_x) xx = sizeX_px - xx;
-        if (touchCalibration_invert_y) yy = sizeY_px - yy;
-    } else {
-        xx = (y_tmp - touchCalibration_x0) * sizeX_px / (touchCalibration_x1 - touchCalibration_x0);
-        yy = (x_tmp - touchCalibration_y0) * sizeY_px / (touchCalibration_y1 - touchCalibration_y0);
-        if (touchCalibration_invert_x) xx = sizeX_px - xx;
-        if (touchCalibration_invert_y) yy = sizeY_px - yy;
-    }
-    if (xx > sizeX_px) xx = sizeX_px - 1;
-    if (yy > sizeY_px) yy = sizeY_px - 1;
-    *x = xx;
-    *y = yy;
+    int32_t xx = (dx != 0) ? ((rawX - (int32_t)touchCalibration_x0) * sizeX_px / dx) : 0;
+    int32_t yy = (dy != 0) ? ((rawY - (int32_t)touchCalibration_y0) * sizeY_px / dy) : 0;
+
+    if (touchCalibration_invert_x) xx = (sizeX_px - 1) - xx;
+    if (touchCalibration_invert_y) yy = (sizeY_px - 1) - yy;
+
+    if (xx < 0) xx = 0;
+    if (xx >= sizeX_px) xx = sizeX_px - 1;
+    if (yy < 0) yy = 0;
+    if (yy >= sizeY_px) yy = sizeY_px - 1;
+
+    *x = (uint16_t)xx;
+    *y = (uint16_t)yy;
 }
 
 /***************************************************************************************

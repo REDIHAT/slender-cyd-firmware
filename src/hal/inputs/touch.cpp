@@ -237,8 +237,12 @@ bool hal_touch_read(const DeviceTouch &cfg, BruceTouchPoint &out) {
         x = y;
         y = t;
     }
-    if (cfg.MirrorX[r]) x = screenW - x;
-    if (cfg.MirrorY[r]) y = screenH - y;
+    if (cfg.MirrorX[r]) x = (screenW - 1) - x;
+    if (cfg.MirrorY[r]) y = (screenH - 1) - y;
+    if (x < 0) x = 0;
+    if (x >= screenW) x = screenW - 1;
+    if (y < 0) y = 0;
+    if (y >= screenH) y = screenH - 1;
     out.x = x;
     out.y = y;
     out.pressed = true;

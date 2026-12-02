@@ -235,6 +235,79 @@ void _setBrightness(uint8_t brightval) { hal_bright_set(TFT_BL, brightval); }
 ** Handles the variables PrevPress, NextPress, SelPress, AnyKeyPress and EscPress
 **********************************************************************/
 void InputHandler(void) {
+#if defined(TOUCH_CTRL_XPT2046)
+    static bool wasPressed = false;
+    static bool pressPending = false;
+    static unsigned long lastDispatchMs = 0;
+    static unsigned long releaseMs = 0;
+    static BruceTouchPoint firstSample;
+    static BruceTouchPoint lastApplied;
+
+    const unsigned long now = millis();
+    BruceTouchPoint t;
+    const bool down = hal_touch_read(touchCfg(), t);
+
+    if (!down) {
+        if (pressPending) {
+            // Ultra-short flick (<10ms) that released before the second tick still dispatches once
+            pressPending = false;
+            lastDispatchMs = now;
+            lastApplied = firstSample;
+            hal_touch_apply(firstSample);
+            releaseMs = now;
+            wasPressed = false;
+            return;
+        }
+        if (wasPressed) releaseMs = now;
+        wasPressed = false;
+        return;
+    }
+
+    if (LongPress) {
+        wasPressed = true;
+        pressPending = false;
+        lastDispatchMs = now;
+        lastApplied = t;
+        hal_touch_apply(t);
+        return;
+    }
+
+    if (!wasPressed) {
+        if (now - releaseMs < 30) return;
+        if (!pressPending) {
+            pressPending = true;
+            firstSample = t;
+            return;
+        }
+        // Dispatch the settled second sample so light initial resistive contact never skews X/Y
+        pressPending = false;
+        wasPressed = true;
+        lastDispatchMs = now;
+        lastApplied = t;
+        hal_touch_apply(t);
+        return;
+    }
+
+    if (t.y < tftHeight) {
+        // Above footer: only stream updates when actively dragging (e.g. brightness slider),
+        // preventing stationary holds on regular menu items from auto-firing SelPress.
+        if ((abs(t.x - lastApplied.x) > 10 || abs(t.y - lastApplied.y) > 10) && now - lastDispatchMs >= 60) {
+            lastDispatchMs = now;
+            lastApplied = t;
+            hal_touch_apply(t);
+        }
+        return;
+    }
+
+    // In the footer, allow intentional hold-to-scroll on PREV/NEXT edges while never auto-repeating SEL.
+    const int selMinX = (tftWidth * 3) / 8;
+    const int selMaxX = (tftWidth * 5) / 8;
+    if ((t.x < selMinX || t.x > selMaxX) && now - lastDispatchMs >= 360) {
+        lastDispatchMs = now - (360 - 140);
+        lastApplied = t;
+        hal_touch_apply(t);
+    }
+#else
     static long d_tmp = 0;
     if (millis() - d_tmp > 200 || LongPress) {
         BruceTouchPoint t;
@@ -243,6 +316,7 @@ void InputHandler(void) {
             hal_touch_apply(t);
         }
     }
+#endif
 }
 
 /*********************************************************************
