@@ -228,7 +228,7 @@ uint32_t rfidSaveCallback(cmd *c) {
     if (format == "flipper") {
         result = _rfid->saveFlipper(filename);
         if (result == RFIDInterface::NOT_IMPLEMENTED)
-            serialDevice->println("Flipper format not supported by this module; using Bruce format.");
+            serialDevice->println("Flipper format not supported by this module; using Slender format.");
     } else {
         result = _rfid->save(filename);
     }
@@ -240,7 +240,7 @@ uint32_t rfidSaveCallback(cmd *c) {
 uint32_t rfidLoadFileCallback(cmd *c) {
     Command cmd(c);
     String filepath = cmd.getArgument("filepath").getValue();
-    if (filepath.length() == 0) filepath = "/BruceRFID/rfid_dump.rfid";
+    if (filepath.length() == 0) filepath = "/SlenderRFID/rfid_dump.rfid";
 
     if (!_ensureRfid()) return false;
 
@@ -263,7 +263,8 @@ uint32_t rfidNdefCallback(cmd *c) {
         value += cmd.getArgument(i).getValue();
     }
     type.toLowerCase();
-    if (value.length() == 0) value = (type == "text") ? "Bruce" : "https://bruce.computer";
+    if (value.length() == 0)
+        value = (type == "text") ? "SlenderCYD" : "https://github.com/REDIHAT/slender-cyd-firmware";
 
     if (!_ensureRfid()) return false;
 
@@ -389,9 +390,9 @@ void createRfidCommands(SimpleCLI *cli) {
     cmd.addCommand("info", rfidInfoCallback);
     Command saveCmd = cmd.addCommand("save", rfidSaveCallback);
     saveCmd.addPosArg("filename", "rfid_dump");
-    saveCmd.addPosArg("format", "bruce");
+    saveCmd.addPosArg("format", "slender");
     Command loadFileCmd = cmd.addCommand("loadfile", rfidLoadFileCallback);
-    loadFileCmd.addPosArg("filepath", "/BruceRFID/rfid_dump.rfid");
+    loadFileCmd.addPosArg("filepath", "/SlenderRFID/rfid_dump.rfid");
     cmd.addBoundlessCommand("ndef", rfidNdefCallback);
     cmd.addCommand("reset", rfidResetCallback);
 

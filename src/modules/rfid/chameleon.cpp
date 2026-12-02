@@ -430,8 +430,8 @@ bool Chameleon::readFileLF() {
     FS *fs;
 
     if (!getFsStorage(fs)) return false;
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    filepath = loopSD(*fs, true, "RFIDLF", "/BruceRFID");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    filepath = loopSD(*fs, true, "RFIDLF", "/SlenderRFID");
     file = fs->open(filepath, FILE_READ);
 
     if (!file) { return false; }
@@ -457,18 +457,18 @@ bool Chameleon::writeFileLF(String filename) {
     FS *fs;
     if (!getFsStorage(fs)) return false;
 
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if ((*fs).exists("/BruceRFID/" + filename + ".rfidlf")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if ((*fs).exists("/SlenderRFID/" + filename + ".rfidlf")) {
         int i = 1;
         filename += "_";
-        while ((*fs).exists("/BruceRFID/" + filename + String(i) + ".rfidlf")) i++;
+        while ((*fs).exists("/SlenderRFID/" + filename + String(i) + ".rfidlf")) i++;
         filename += String(i);
     }
-    File file = (*fs).open("/BruceRFID/" + filename + ".rfidlf", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/" + filename + ".rfidlf", FILE_WRITE);
 
     if (!file) { return false; }
 
-    file.println("Filetype: Bruce RFID 125kHz File");
+    file.println("Filetype: Slender RFID 125kHz File");
     file.println("Version 1");
     file.println("UID: " + printableLFUID);
 
@@ -699,8 +699,8 @@ bool Chameleon::readFileHF() {
     FS *fs;
 
     if (!getFsStorage(fs)) return false;
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    filepath = loopSD(*fs, true, "RFID|NFC", "/SlenderRFID");
     file = fs->open(filepath, FILE_READ);
 
     if (!file) { return false; }
@@ -734,18 +734,18 @@ bool Chameleon::writeFileHF(String filename) {
     FS *fs;
     if (!getFsStorage(fs)) return false;
 
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if ((*fs).exists("/BruceRFID/" + filename + ".rfid")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if ((*fs).exists("/SlenderRFID/" + filename + ".rfid")) {
         int i = 1;
         filename += "_";
-        while ((*fs).exists("/BruceRFID/" + filename + String(i) + ".rfid")) i++;
+        while ((*fs).exists("/SlenderRFID/" + filename + String(i) + ".rfid")) i++;
         filename += String(i);
     }
-    File file = (*fs).open("/BruceRFID/" + filename + ".rfid", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/" + filename + ".rfid", FILE_WRITE);
 
     if (!file) { return false; }
 
-    file.println("Filetype: Bruce RFID File");
+    file.println("Filetype: Slender RFID File");
     file.println("Version 1");
     file.println("Device type: " + printableHFUID.piccType);
     file.println("# UID, ATQA and SAK are common for all formats");
@@ -966,19 +966,19 @@ void Chameleon::saveScanResult() {
 
     String filename = "scan_result";
 
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if (!(*fs).exists("/BruceRFID/Scans")) (*fs).mkdir("/BruceRFID/Scans");
-    if ((*fs).exists("/BruceRFID/Scans/" + filename + ".rfidscan")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if (!(*fs).exists("/SlenderRFID/Scans")) (*fs).mkdir("/SlenderRFID/Scans");
+    if ((*fs).exists("/SlenderRFID/Scans/" + filename + ".rfidscan")) {
         int i = 1;
         filename += "_";
-        while ((*fs).exists("/BruceRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
+        while ((*fs).exists("/SlenderRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
         filename += String(i);
     }
-    File file = (*fs).open("/BruceRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
 
     if (!file) { return; }
 
-    file.println("Filetype: Bruce RFID Scan Result");
+    file.println("Filetype: Slender RFID Scan Result");
     for (ScanResult scanResult : _scanned_tags) { file.println(scanResult.tagType + " | " + scanResult.uid); }
 
     file.close();

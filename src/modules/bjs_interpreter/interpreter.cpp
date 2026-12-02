@@ -106,10 +106,10 @@ void interpreterHandler(void *pvParameters) {
         ctx, global, "__filepath", JS_NewString(ctx, (String(scriptDirpath) + String(scriptName)).c_str())
     );
     JS_SetPropertyStr(ctx, global, "__dirpath", JS_NewString(ctx, scriptDirpath));
-    JS_SetPropertyStr(ctx, global, "BRUCE_VERSION", JS_NewString(ctx, BRUCE_VERSION));
-    JS_SetPropertyStr(ctx, global, "BRUCE_PRICOLOR", JS_NewInt32(ctx, bruceConfig.priColor));
-    JS_SetPropertyStr(ctx, global, "BRUCE_SECCOLOR", JS_NewInt32(ctx, bruceConfig.secColor));
-    JS_SetPropertyStr(ctx, global, "BRUCE_BGCOLOR", JS_NewInt32(ctx, bruceConfig.bgColor));
+    JS_SetPropertyStr(ctx, global, "SLENDER_VERSION", JS_NewString(ctx, BRUCE_VERSION));
+    JS_SetPropertyStr(ctx, global, "SLENDER_PRICOLOR", JS_NewInt32(ctx, bruceConfig.priColor));
+    JS_SetPropertyStr(ctx, global, "SLENDER_SECCOLOR", JS_NewInt32(ctx, bruceConfig.secColor));
+    JS_SetPropertyStr(ctx, global, "SLENDER_BGCOLOR", JS_NewInt32(ctx, bruceConfig.bgColor));
 
     JS_SetPropertyStr(ctx, global, "HIGH", JS_NewInt32(ctx, HIGH));
     JS_SetPropertyStr(ctx, global, "LOW", JS_NewInt32(ctx, LOW));
@@ -220,7 +220,7 @@ bool run_bjs_script_headless(FS &fs, const String &filename) {
 
 String getScriptsFolder(FS *&fs) {
     String folder;
-    String possibleFolders[] = {"/scripts", "/BruceScripts", "/BruceJS"};
+    String possibleFolders[] = {"/scripts", "/SlenderScripts", "/SlenderJS"};
     int listSize = sizeof(possibleFolders) / sizeof(possibleFolders[0]);
 
     for (int i = 0; i < listSize; i++) {

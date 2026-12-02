@@ -2,18 +2,12 @@
 #include "core/display.h"
 #include "core/utils.h"
 #include "modules/NRF24/nrf_common.h"
-#include "modules/NRF24/nrf_jammer.h"
-#include "modules/NRF24/nrf_mousejack.h"
 #include "modules/NRF24/nrf_spectrum.h"
 
 void NRF24Menu::optionsMenu() {
     options.clear();
     options.push_back({"Information", nrf_info});
     options.push_back({"Spectrum", nrf_spectrum});
-    #if !defined(LITE_VERSION)
-    options.push_back({"MouseJack", nrf_mousejack});
-    #endif
-    options.push_back({"NRF Jammer", nrf_jammer});
 
     if (!bruceConfigPins.NRF24_presets.empty())
         options.push_back({"Config pins", [this]() { configMenu(); }});
@@ -40,7 +34,8 @@ void NRF24Menu::configMenu() {
             {bruceConfigPins.NRF24_presets[i].label,
              [this, i]() {
                  bruceConfigPins.setNrf24Pins(bruceConfigPins.NRF24_presets[i].pins);
-                 bruceConfigPins.setCC1101Pins(bruceConfigPins.NRF24_presets[i].pins);
+                 if (bruceConfigPins.NRF24_presets[i].syncOtherRadio)
+                     bruceConfigPins.setCC1101Pins(bruceConfigPins.NRF24_presets[i].pins);
              }}
         );
     }

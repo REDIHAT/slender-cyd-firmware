@@ -240,11 +240,11 @@ void otherIRcodes() {
     }
 
     // select a file to tx
-    if (!(*fs).exists("/BruceIR")) (*fs).mkdir("/BruceIR");
+    if (!(*fs).exists("/SlenderIR")) (*fs).mkdir("/SlenderIR");
 
     // startPath: remember the last visited folder so the user lands back there
     // after pressing back in the command list
-    String startPath = "/BruceIR";
+    String startPath = "/SlenderIR";
 
     while (true) {
         filepath = loopSD(*fs, true, "IR", startPath);

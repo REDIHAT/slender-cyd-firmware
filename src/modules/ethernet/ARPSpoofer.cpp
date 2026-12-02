@@ -51,16 +51,16 @@ bool ARPSpoofer::arpPCAPfile() {
     FS *fs;
     if (setupSdCard()) fs = &SD;
     else { fs = &LittleFS; }
-    if (!fs->exists("/BrucePCAP")) fs->mkdir("/BrucePCAP");
+    if (!fs->exists("/SlenderPCAP")) fs->mkdir("/SlenderPCAP");
     while (true) {
-        String filename = "/BrucePCAP/ARP_session_" + String(nf) + ".pcap";
+        String filename = "/SlenderPCAP/ARP_session_" + String(nf) + ".pcap";
         if (fs->exists(filename.c_str())) {
             // Serial.println(filename);
             delay(1);
             nf++;
         } else break;
     }
-    pcapFile = fs->open(String("/BrucePCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
+    pcapFile = fs->open(String("/SlenderPCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
     if (pcapFile) return true;
     else return false;
 }
@@ -82,7 +82,7 @@ void ARPSpoofer::setup(const Host &host, IPAddress gateway) {
     if (mitm) {
         tft.setTextSize(FP);
         // padprintln("Man in The middle Activated");
-        // padprintln("/BrucePCAP/ARP_session_" + String(nf) + ".pcap");
+        // padprintln("/SlenderPCAP/ARP_session_" + String(nf) + ".pcap");
         Serial.println("Still in development");
     }
     padprintln("Tgt:" + host.mac);

@@ -6,17 +6,17 @@ bool rf_raw_save(RawRecording recorded) {
         return false;
     }
 
-    char filename[32];
+    char filename[40];
     int index = 0;
 
-    if (!fs->exists("/BruceRF")) {
-        if (!fs->mkdir("/BruceRF")) {
+    if (!fs->exists("/SlenderRF")) {
+        if (!fs->mkdir("/SlenderRF")) {
             displayError("Error creating directory", true);
             return false;
         }
     }
 
-    do { snprintf(filename, sizeof(filename), "/BruceRF/raw_%d.sub", index++); } while (fs->exists(filename));
+    do { snprintf(filename, sizeof(filename), "/SlenderRF/raw_%d.sub", index++); } while (fs->exists(filename));
 
     File file = fs->open(filename, FILE_WRITE, true);
     if (!file) {
@@ -24,7 +24,7 @@ bool rf_raw_save(RawRecording recorded) {
         return false;
     }
 
-    file.write((const uint8_t *)"Filetype: Bruce SubGhz File\n", 28);
+    file.write((const uint8_t *)"Filetype: Slender SubGhz File\n", 30);
     file.write((const uint8_t *)"Version 1\n", 10);
 
     char line[64];

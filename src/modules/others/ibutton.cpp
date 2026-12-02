@@ -149,7 +149,7 @@ static void writeKey() {
 // File I/O
 // ---------------------------------------------------------------------------
 
-static const char *IBUTTON_DIR = "/BruceIButton";
+static const char *IBUTTON_DIR = "/SlenderIButton";
 
 static IButtonResult saveKey() {
     FS *fs;
@@ -180,7 +180,7 @@ static IButtonResult saveKey() {
     File file = fs->open(path, FILE_WRITE);
     if (!file) return IBUTTON_FAILURE;
 
-    file.println("Filetype: Bruce iButton File");
+    file.println("Filetype: Slender iButton File");
     file.println("Version 1");
     file.println("Device type: DS1990A");
     file.print("UID: ");

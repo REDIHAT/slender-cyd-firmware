@@ -25,7 +25,7 @@ const int default_webserverporthttp = 80;
 IPAddress AP_GATEWAY(172, 0, 0, 1); // Gateway
 
 AsyncWebServer *server = nullptr; // initialise webserver
-const char *host = "bruce";
+const char *host = "slender";
 String uploadFolder = "";
 static bool mdnsRunning = false;
 
@@ -172,7 +172,7 @@ bool checkUserWebAuth(AsyncWebServerRequest *request, bool onFailureReturnLoginP
     if (request->hasHeader("Cookie")) {
         const AsyncWebHeader *cookie = request->getHeader("Cookie");
         String c = cookie->value();
-        int idx = c.indexOf("BRUCESESSION=");
+        int idx = c.indexOf("SLENDERSESSION=");
         if (idx != -1) {
             int start = idx + 13;
             int end = c.indexOf(';', start);
@@ -287,12 +287,12 @@ void drawWebUiScreen(bool mode_ap) {
 
     if (mode_ap) {
         tft.setCursor(padX, currentY);
-        tft.print("Net: BruceNet/brucenet");
+        tft.print("Net: " + bruceConfig.wifiAp.ssid + "/" + bruceConfig.wifiAp.pwd);
         currentY += LH * FP + 6;
     }
 
     tft.setCursor(padX, currentY);
-    if (mdnsRunning) tft.print("Url: http://bruce.local");
+    if (mdnsRunning) tft.print("Url: http://slender.local");
     currentY += LH * FP + 6;
 
     tft.setCursor(padX, currentY);
@@ -349,12 +349,12 @@ void serveWebUIFile(
     AsyncWebServerResponse *response = nullptr;
     FS *fs = NULL;
     if (setupSdCard()) {
-        if (SD.exists("/BruceWebUI/" + filename)) fs = &SD;
-    } else if (LittleFS.exists("/BruceWebUI/" + filename)) {
+        if (SD.exists("/SlenderWebUI/" + filename)) fs = &SD;
+    } else if (LittleFS.exists("/SlenderWebUI/" + filename)) {
         fs = &LittleFS;
     }
     if (fs) {
-        response = request->beginResponse(*fs, "/BruceWebUI/" + filename, contentType);
+        response = request->beginResponse(*fs, "/SlenderWebUI/" + filename, contentType);
     } else {
         if (filename == "theme.css") {
             String css = ":root{--color:" + color565ToWebHex(bruceConfig.priColor) +
@@ -415,7 +415,7 @@ void configureWebServer() {
                 String token = generateToken();
                 AsyncWebServerResponse *response = request->beginResponse(302);
                 response->addHeader("Location", "/");
-                response->addHeader("Set-Cookie", "BRUCESESSION=" + token + "; Path=/; HttpOnly");
+                response->addHeader("Set-Cookie", "SLENDERSESSION=" + token + "; Path=/; HttpOnly");
                 request->send(response);
                 bruceConfig.addWebUISession(token);
                 return;
@@ -431,7 +431,7 @@ void configureWebServer() {
         if (request->hasHeader("Cookie")) {
             const AsyncWebHeader *cookie = request->getHeader("Cookie");
             String c = cookie->value();
-            int idx = c.indexOf("BRUCESESSION=");
+            int idx = c.indexOf("SLENDERSESSION=");
             if (idx != -1) {
                 int start = idx + 13;
                 int end = c.indexOf(';', start);
@@ -442,7 +442,7 @@ void configureWebServer() {
         }
         AsyncWebServerResponse *response = request->beginResponse(302);
         response->addHeader("Location", "/?loggedout");
-        response->addHeader("Set-Cookie", "BRUCESESSION=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+        response->addHeader("Set-Cookie", "SLENDERSESSION=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
         request->send(response);
     });
 
@@ -470,7 +470,7 @@ void configureWebServer() {
                 sizeof(response_body),
                 "{\"%s\":\"%s\",\"SD\":{\"%s\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\"},"
                 "\"LittleFS\":{\"%s\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\"}}",
-                "BRUCE_VERSION",
+                "SLENDER_VERSION",
                 BRUCE_VERSION,
                 "free",
                 humanReadableSize(SDTotalBytes - SDUsedBytes).c_str(),

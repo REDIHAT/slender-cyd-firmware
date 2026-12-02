@@ -39,7 +39,7 @@ bool rf_protocol_transmit_raw(const char *input) {
             if (gotProtocol) return false;
             protocol = value;
             gotProtocol = true;
-        } else if (key == "Bruce_Buffer_Full" && value != "0") return false;
+        } else if (key == "Slender_Buffer_Full" && value != "0") return false;
         else if (key == "RAW_Data" || key == "Data_RAW") {
             std::istringstream values(value);
             std::string token;
@@ -64,6 +64,7 @@ bool rf_protocol_transmit_raw(const char *input) {
         bruceConfigPins.rfModule != CC1101_SPI_MODULE)
         return false;
     if (!initRfModule("tx", frequency / 1000000.0f)) return false;
+    cc1101SetPaControl(false, false);
     ELECHOUSE_cc1101.setSidle();
     ELECHOUSE_cc1101.setModulation(rp->modulation);
     ELECHOUSE_cc1101.setDeviation(rp->deviation ? rp->deviation : 1.58f);
@@ -71,6 +72,7 @@ bool rf_protocol_transmit_raw(const char *input) {
     ELECHOUSE_cc1101.setDRate(rp->dataRate ? rp->dataRate : 10.f);
     ELECHOUSE_cc1101.setPktFormat(3);
     pinMode(bruceConfigPins.CC1101_bus.io0, OUTPUT);
+    cc1101SetPaControl(true, false);
     ELECHOUSE_cc1101.SetTx();
     bool success = rf_tx_durations(pulses);
     deinitRfModule();

@@ -320,13 +320,44 @@ PN532::PN532(CONNECTION_TYPE connection_type) {
     _connection_type = connection_type;
     _use_i2c = (connection_type == I2C || connection_type == I2C_SPI);
     // I2C modes get their bus in begin(): it depends on where the PN532 answers.
-    if (!_use_i2c)
+    if (!_use_i2c) {
+        auto parkCsHigh = [](gpio_num_t pin) {
+            if (pin >= 0) {
+                pinMode((int)pin, OUTPUT);
+                digitalWrite((int)pin, HIGH);
+            }
+        };
+        parkCsHigh(bruceConfigPins.SDCARD_bus.cs);
+        parkCsHigh(bruceConfigPins.CC1101_bus.cs);
+        parkCsHigh(bruceConfigPins.NRF24_bus.cs);
+        parkCsHigh(bruceConfigPins.ST25R_bus.cs);
+        parkCsHigh(bruceConfigPins.W5500_bus.cs);
+        parkCsHigh(bruceConfigPins.LoRa_bus.cs);
+
+        SPIClass *spi = acquireSPIBus(
+            bruceConfigPins.PN532_bus.sck, bruceConfigPins.PN532_bus.miso, bruceConfigPins.PN532_bus.mosi
+        );
+#if !defined(PN532_IRQ) && !defined(PN532_RF_REST)
+        if (spi != nullptr && bruceConfigPins.PN532_bus.cs >= 0) {
+            nfc = Adafruit_PN532((uint8_t)bruceConfigPins.PN532_bus.cs, spi);
+        } else {
+            nfc.setInterface(
+                bruceConfigPins.PN532_bus.sck,
+                bruceConfigPins.PN532_bus.miso,
+                bruceConfigPins.PN532_bus.mosi,
+                bruceConfigPins.PN532_bus.cs
+            );
+        }
+#else
+        (void)spi;
         nfc.setInterface(
             bruceConfigPins.PN532_bus.sck,
             bruceConfigPins.PN532_bus.miso,
             bruceConfigPins.PN532_bus.mosi,
             bruceConfigPins.PN532_bus.cs
         );
+#endif
+    }
 }
 
 bool PN532::begin() {
@@ -506,7 +537,8 @@ int PN532::emulate() {
             if ((!canParseUltralightDump ||
                  !extractNdefMessageFromPageDump(strAllPages, emulatedNdefMessage))) {
                 if (!buildNdefMessageFromStruct(this->ndefMessage, emulatedNdefMessage)) {
-                    std::vector<uint8_t> uriPayload = Ndef::urlNdefAbbrv("https://bruce.computer");
+                    std::vector<uint8_t> uriPayload =
+                        Ndef::urlNdefAbbrv("https://github.com/REDIHAT/slender-cyd-firmware");
                     emulatedNdefMessage = Ndef::newMessage(uriPayload);
                 }
             }
@@ -855,7 +887,7 @@ int PN532::load() {
     FS *fs;
 
     if (!getFsStorage(fs)) return FAILURE;
-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
+    filepath = loopSD(*fs, true, "RFID|NFC", "/SlenderRFID");
     file = fs->open(filepath, FILE_READ);
 
     if (!file) { return FAILURE; }
@@ -896,11 +928,11 @@ int PN532::save(const String &filename) {
     FS *fs;
     if (!getFsStorage(fs)) return FAILURE;
 
-    File file = createNewFile(fs, "/BruceRFID", filename + ".rfid");
+    File file = createNewFile(fs, "/SlenderRFID", filename + ".rfid");
 
     if (!file) { return FAILURE; }
 
-    file.println("Filetype: Bruce RFID File");
+    file.println("Filetype: Slender RFID File");
     file.println("Version 1");
     file.println("Device type: " + printableUID.picc_type);
     file.println("# UID, ATQA and SAK are common for all formats");

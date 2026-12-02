@@ -291,8 +291,8 @@ void extractAndPrintHash(uint8_t *pkt, uint32_t smbLength, uint8_t *ntlm) {
         fs = &LittleFS;
         if (!checkLittleFsSize()) return;
     }
-    if (!fs->exists("/BruceResponder")) fs->mkdir("/BruceResponder");
-    File file = fs->open("/BruceResponder/ntlm_hashes.txt", FILE_APPEND);
+    if (!fs->exists("/SlenderResponder")) fs->mkdir("/SlenderResponder");
+    File file = fs->open("/SlenderResponder/ntlm_hashes.txt", FILE_APPEND);
     if (file) {
         file.println(finalHash);
         file.close();
@@ -574,13 +574,13 @@ void responder() {
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     if (!wifiConnected) wifiConnectMenu();
 
-    netbiosname_str = keyboard("Bruce", 20);
+    netbiosname_str = keyboard("Slender", 20);
     if (netbiosname_str == "\x1B") return;
     netbiosName = stringTochar(netbiosname_str);
-    netbiosdomain_str = keyboard("BRUCEGROUP", 20);
+    netbiosdomain_str = keyboard("SLENDERGRP", 20);
     if (netbiosdomain_str == "\x1B") return;
     netbiosDomain = stringTochar(netbiosdomain_str);
-    dnsdomain_str = keyboard("Bruce.Local", 20);
+    dnsdomain_str = keyboard("Slender.Local", 20);
     if (dnsdomain_str == "\x1B") return;
     dnsDomain = stringTochar(dnsdomain_str);
 

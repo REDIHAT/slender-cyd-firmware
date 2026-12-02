@@ -1063,7 +1063,7 @@ bool rfSaveSignal(float frequency, RfCodes codes, bool raw, char *key, bool auto
         filename = "raw.sub";
     }
 
-    String filepath = "/BruceRF";
+    String filepath = "/SlenderRF";
     if (autoSave) filepath += "/autoSaved";
     File file = createNewFile(fs, filepath, filename);
 
@@ -1185,6 +1185,7 @@ String rfReceiveSignal(
         state.radioActive = true;
         String &registers = state.registers;
         if (preset) {
+            cc1101SetPaControl(false, false);
             ELECHOUSE_cc1101.setSidle();
             const auto fskProfile = rf_apply_fsk_receive_profile(
                 preset->name,
@@ -1203,6 +1204,7 @@ String rfReceiveSignal(
                 ELECHOUSE_cc1101.setDRate(preset->dataRate ? preset->dataRate : 10.f);
                 ELECHOUSE_cc1101.setPktFormat(3);
             }
+            cc1101SetPaControl(false, true);
             ELECHOUSE_cc1101.SetRx();
             for (uint8_t address = 0; address <= 0x2e; ++address) {
                 char hex[4];
@@ -1306,10 +1308,10 @@ String rfReceiveSignal(
                     "\n";
                 subfile_out += "Protocol: RAW\n";
                 if (preset) {
-                    subfile_out += "Bruce_RX_Preset: " + String(preset->name) + "\n";
-                    subfile_out += "Bruce_RX_Registers: " + registers + "\n";
+                    subfile_out += "Slender_RX_Preset: " + String(preset->name) + "\n";
+                    subfile_out += "Slender_RX_Registers: " + registers + "\n";
                 }
-                subfile_out += "Bruce_Buffer_Full: " + String(rx.bufferFull() ? 1 : 0) + "\n";
+                subfile_out += "Slender_Buffer_Full: " + String(rx.bufferFull() ? 1 : 0) + "\n";
                 subfile_out += raw ? rawCapture : "RAW_Data: " + received.data;
             }
             // poll() has already rearmed RX; keep it active during decoding.

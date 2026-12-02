@@ -35,18 +35,9 @@ constexpr size_t RADIO_WIFI_MIN_DMA_BLOCK = 15 * 1024;
 // the heap ~64 kB more when the check fails.
 constexpr size_t RADIO_BLE_MIN_DMA_BLOCK = 48 * 1024;
 
-// SDR bank hand-off (implemented in modules/wifi/sdr.cpp): the SDR engine's
-// 64 KiB SRAM bank is kept out of the heap behind a fence allocation so the IQ
-// record/jammer can always start; when a radio bring-up finds the heap too
-// small, releasing the fence returns the bank to the heap. After that the SDR
-// needs a reboot (it refuses cleanly instead of corrupting the heap).
-#if !defined(LITE_VERSION) && !defined(BRUCE_NO_SDR_JAMMER)
-void sdrBankReleaseForRadio();
-void sdrBankHeapInit();
-#else
+// SDR jammer removed from Slender CYD firmware; keep no-op helpers for callers.
 static inline void sdrBankReleaseForRadio() {}
 static inline void sdrBankHeapInit() {}
-#endif
 
 static inline bool radioHasMemForWifi() {
     if (radioLargestDmaBlock() >= RADIO_WIFI_MIN_DMA_BLOCK) return true;

@@ -1,0 +1,16 @@
+{
+  "name": "Slender CYD Firmware by REDIHAT LABS",
+  "version": "v1.0.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "firmware/Slender-CYD-2432S028-merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

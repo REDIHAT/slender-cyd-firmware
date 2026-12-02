@@ -226,11 +226,11 @@ void Wardriving::scanWiFiBLE() {
 
     if (filename == "") create_filename();
 
-    if (!(*fs).exists("/BruceWardriving")) (*fs).mkdir("/BruceWardriving");
+    if (!(*fs).exists("/SlenderWardriving")) (*fs).mkdir("/SlenderWardriving");
 
     bool is_new_file = false;
-    if (!(*fs).exists("/BruceWardriving/" + filename)) is_new_file = true;
-    File file = (*fs).open("/BruceWardriving/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
+    if (!(*fs).exists("/SlenderWardriving/" + filename)) is_new_file = true;
+    File file = (*fs).open("/SlenderWardriving/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
 
     if (!file) {
         padprintln("Failed to open file for writing");
@@ -243,7 +243,7 @@ void Wardriving::scanWiFiBLE() {
         file.println(
             "WigleWifi-1.6,appRelease=v" + String(BRUCE_VERSION) + ",model=M5Stack GPS Unit,release=v" +
             String(BRUCE_VERSION) +
-            ",device=ESP32 M5Stack,display=SPI TFT,board=ESP32 M5Stack,brand=Bruce,star=Sol,body=4,subBody=1"
+            ",device=Slender CYD,display=SPI TFT,board=ESP32-2432S028,brand=REDIHAT,star=Sol,body=4,subBody=1"
         );
         file.println(
             "MAC,SSID,AuthMode,FirstSeen,Channel,Frequency,RSSI,CurrentLatitude,CurrentLongitude,"
@@ -448,10 +448,10 @@ void Wardriving::loadAlertMACs() {
     FS *fs;
     if (!getFsStorage(fs)) return;
 
-    if (!(*fs).exists("/BruceWardriving")) (*fs).mkdir("/BruceWardriving");
+    if (!(*fs).exists("/SlenderWardriving")) (*fs).mkdir("/SlenderWardriving");
 
-    if ((*fs).exists("/BruceWardriving/alert.txt")) {
-        File alertFile = (*fs).open("/BruceWardriving/alert.txt", FILE_READ);
+    if ((*fs).exists("/SlenderWardriving/alert.txt")) {
+        File alertFile = (*fs).open("/SlenderWardriving/alert.txt", FILE_READ);
         if (alertFile) {
             while (alertFile.available()) {
                 String line = alertFile.readStringUntil('\n');
@@ -467,7 +467,7 @@ void Wardriving::loadAlertMACs() {
         }
     } else {
         // Create sample alert file
-        File alertFile = (*fs).open("/BruceWardriving/alert.txt", FILE_WRITE);
+        File alertFile = (*fs).open("/SlenderWardriving/alert.txt", FILE_WRITE);
         if (alertFile) {
             alertFile.println("# Alert MAC addresses - one per line");
             alertFile.println("# Lines starting with # are comments");

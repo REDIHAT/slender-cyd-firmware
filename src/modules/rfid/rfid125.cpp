@@ -251,14 +251,14 @@ bool RFID125::write_file(const String &filename) {
     if (!getFsStorage(fs)) return false;
 
     String fname = filename;
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if ((*fs).exists("/BruceRFID/" + fname + ".rfidlf")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if ((*fs).exists("/SlenderRFID/" + fname + ".rfidlf")) {
         int i = 1;
         fname += "_";
-        while ((*fs).exists("/BruceRFID/" + fname + String(i) + ".rfidlf")) i++;
+        while ((*fs).exists("/SlenderRFID/" + fname + String(i) + ".rfidlf")) i++;
         fname += String(i);
     }
-    File file = (*fs).open("/BruceRFID/" + fname + ".rfidlf", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/" + fname + ".rfidlf", FILE_WRITE);
 
     if (!file) { return false; }
 
@@ -270,7 +270,7 @@ bool RFID125::write_file(const String &filename) {
     file_data.trim();
     file_data.toUpperCase();
 
-    file.println("Filetype: Bruce RFID 125kHz File");
+    file.println("Filetype: Slender RFID 125kHz File");
     file.println("Version 1");
     file.println("DATA: " + file_data);
     file.println("ASCII: " + _printable_data);

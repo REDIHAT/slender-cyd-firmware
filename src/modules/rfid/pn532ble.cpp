@@ -199,7 +199,7 @@ void Pn532ble::loadNdefEmulateMenu() {
     String prefix = "";
 
     options = {
-        {"Visit Bruce", [&]() { prefix = "https://bruce.computer"; }},
+        {"Slender CYD Repo", [&]() { prefix = "https://github.com/REDIHAT/slender-cyd-firmware"; }},
         {"Open Url",    [&]() { prefix = "https://"; }              },
         {"Phone Call",  [&]() { prefix = "tel:"; }                  },
         {"Send Email",  [&]() { prefix = "mailto:"; }               },
@@ -1024,8 +1024,8 @@ void Pn532ble::loadMifareClassicDumpFile() {
         padprintln("No storage found");
         return;
     }
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    String filePath = loopSD(*fs, true, "bin", "/SlenderRFID");
     if (filePath == "") {
         padprintln("No file selected");
         return;
@@ -1086,8 +1086,8 @@ void Pn532ble::loadMifareUltralightDumpFile() {
         padprintln("No storage found");
         return;
     }
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    String filePath = loopSD(*fs, true, "bin", "/SlenderRFID");
     if (filePath == "") {
         padprintln("No file selected");
         return;
@@ -1143,8 +1143,8 @@ void Pn532ble::loadIso15693DumpFile() {
         padprintln("No storage found");
         return;
     }
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    String filePath = loopSD(*fs, true, "bin", "/SlenderRFID");
     if (filePath == "") {
         padprintln("No file selected");
         return;

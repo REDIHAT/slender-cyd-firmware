@@ -67,7 +67,8 @@ bool parse(
         // Accept those saved files without weakening other field validation.
         if (line == "Version 1") {
             const auto filetype = fields.find("Filetype");
-            if (filetype != fields.end() && filetype->second == "Bruce SubGhz File")
+            if (filetype != fields.end() &&
+                (filetype->second == "Bruce SubGhz File" || filetype->second == "Slender SubGhz File"))
                 line = "Version: 1";
         }
         auto colon = line.find(':');
@@ -245,17 +246,17 @@ String rf_protocol_catalog_json() {
     JsonDocument doc;
     doc["ok"] = true;
     doc["api"] = 1;
-    doc["version"] = "4.0-bruce.2-native";
+    doc["version"] = "4.0-slender.2-native";
     doc["emulationEnabled"] = true;
     doc["keyStoreLoaded"] = false;
-    doc["engine"] = "Bruce native RF";
+    doc["engine"] = "Slender native RF";
     JsonArray protocols = doc["protocols"].to<JsonArray>();
     auto add = [&](const char *name) {
         JsonObject item = protocols.add<JsonObject>();
         item["name"] = name;
         item["encoder"] = rf_protocol_has_encoder(name);
         const auto *def = rf_find_protocol(name);
-        item["source"] = def && def->stream ? "ProtoPirate" : "Bruce beta";
+        item["source"] = def && def->stream ? "ProtoPirate" : "Slender";
     };
     for (int i = 0; i < rf_protocol_count(); i++) add(rf_protocol_at(i)->name);
     for (int i = 0; i < rf_protocol_ext_count(); i++) add(rf_protocol_ext_at(i)->name);
@@ -425,7 +426,7 @@ String rf_protocol_encode_json(const char *input) {
     }
 #endif
     if (!nativeName(fields["Protocol"].c_str())) return failure("Protocol unavailable in this build");
-    if (fields.count("Bruce_Buffer_Full") && fields["Bruce_Buffer_Full"] != "0")
+    if (fields.count("Slender_Buffer_Full") && fields["Slender_Buffer_Full"] != "0")
         return failure("Truncated capture");
     RfCodes code;
     if (!nativeFields(fields, code)) return failure("Invalid native protocol fields");

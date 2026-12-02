@@ -8,6 +8,8 @@
 .claude
 Bruce3_*.bin
 bruce.conf
+slender.conf
+slenderPins.conf
 _*.sh
 tmp
 ISSUES.md

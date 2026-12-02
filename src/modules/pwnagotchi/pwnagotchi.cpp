@@ -330,12 +330,12 @@ void brucegotchi_start() {
     FS *handshakeFs = nullptr;
     if (setupSdCard()) {
         isLittleFS = false;
-        if (!SD.exists("/BrucePCAP")) SD.mkdir("/BrucePCAP");
-        if (!SD.exists("/BrucePCAP/handshakes")) SD.mkdir("/BrucePCAP/handshakes");
+        if (!SD.exists("/SlenderPCAP")) SD.mkdir("/SlenderPCAP");
+        if (!SD.exists("/SlenderPCAP/handshakes")) SD.mkdir("/SlenderPCAP/handshakes");
         handshakeFs = &SD;
     } else {
-        if (!LittleFS.exists("/BrucePCAP")) LittleFS.mkdir("/BrucePCAP");
-        if (!LittleFS.exists("/BrucePCAP/handshakes")) LittleFS.mkdir("/BrucePCAP/handshakes");
+        if (!LittleFS.exists("/SlenderPCAP")) LittleFS.mkdir("/SlenderPCAP");
+        if (!LittleFS.exists("/SlenderPCAP/handshakes")) LittleFS.mkdir("/SlenderPCAP/handshakes");
         isLittleFS = true;
         handshakeFs = &LittleFS;
     }

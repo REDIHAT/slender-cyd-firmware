@@ -226,9 +226,9 @@ void EMVReader::displayCard(const emv::Card &card) {
 void EMVReader::saveCard(const emv::Card &card) {
     FS *fs;
     if (!getFsStorage(fs)) return;
-    if (!fs->exists("/BruceRFID")) fs->mkdir("/BruceRFID");
-    if (!fs->exists("/BruceRFID/Scans")) fs->mkdir("/BruceRFID/Scans");
-    String filename = "/BruceRFID/Scans/emv_" + String(card.pan.c_str()) + ".txt";
+    if (!fs->exists("/SlenderRFID")) fs->mkdir("/SlenderRFID");
+    if (!fs->exists("/SlenderRFID/Scans")) fs->mkdir("/SlenderRFID/Scans");
+    String filename = "/SlenderRFID/Scans/emv_" + String(card.pan.c_str()) + ".txt";
     File file = fs->open(filename, FILE_WRITE);
     if (!file) {
         displayError("Error opening file");

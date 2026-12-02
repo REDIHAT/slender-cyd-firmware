@@ -153,16 +153,17 @@ std::vector<Option> options;
 tft_logger tft = tft_logger(); // Invoke custom library
 tft_sprite sprite = tft_sprite(&tft);
 tft_sprite draw = tft_sprite(&tft);
-volatile int tftWidth = TFT_HEIGHT;
+volatile int tftWidth = (ROTATION & 1) ? TFT_HEIGHT : TFT_WIDTH;
 #ifdef HAS_TOUCH
-volatile int tftHeight = TFT_WIDTH - TOUCH_FOOTER_HEIGHT; // reserved to draw the TouchFooter(), were the btns
-                                                          // are being read in touch devices.
+volatile int tftHeight = ((ROTATION & 1) ? TFT_WIDTH : TFT_HEIGHT) - TOUCH_FOOTER_HEIGHT; // reserved to draw the TouchFooter(), were the btns
+                                                                                         // are being read in touch devices.
 #else
-volatile int tftHeight = TFT_WIDTH;
+volatile int tftHeight = (ROTATION & 1) ? TFT_WIDTH : TFT_HEIGHT;
 #endif
 
 #include "core/bus_HAL.h"
 #include "core/display.h"
+#include "redihat_logo.h"
 #include "core/led_control.h"
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
@@ -266,21 +267,53 @@ void begin_tft() {
     setBrightness(bruceConfig.bright, false);
 }
 
+static void drawRedihatLogo(int x, int y) {
+    uint16_t lineBuf[REDIHAT_LOGO_W];
+    bool oldSwapBytes = tft.getSwapBytes();
+    tft.setSwapBytes(true);
+    for (int row = 0; row < REDIHAT_LOGO_H; ++row) {
+        const uint8_t *srcRow = redihat_logo_pixels + (row * REDIHAT_LOGO_W);
+        for (int col = 0; col < REDIHAT_LOGO_W; ++col) {
+            uint8_t idx = pgm_read_byte(srcRow + col);
+            lineBuf[col] = pgm_read_word(&redihat_logo_palette[idx]);
+        }
+        tft.pushImage(x, y + row, REDIHAT_LOGO_W, 1, lineBuf);
+    }
+    tft.setSwapBytes(oldSwapBytes);
+}
+
 /*********************************************************************
  **  Function: boot_screen
  **  Draw boot screen
  *********************************************************************/
 void boot_screen() {
+    tft.fillScreen(bruceConfig.bgColor);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FM);
     tft.drawPixel(0, 0, bruceConfig.bgColor);
-    tft.drawCentreString("Bruce", tftWidth / 2, 10, 1);
+
+    const int titleY = (tftHeight >= 220) ? 14 : 6;
+    const int subtitleY = (tftHeight >= 220) ? 38 : 24;
+    tft.drawCentreString("Slender CYD", tftWidth / 2, titleY, 1);
+
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
+    tft.setTextSize(tftWidth >= 200 ? FM : FP);
+    tft.drawCentreString("by REDIHAT LABS", tftWidth / 2, subtitleY, 1);
+
+    int logoX = (tftWidth - REDIHAT_LOGO_W) / 2;
+    int headerBottom = subtitleY + ((tftWidth >= 200) ? 20 : 12);
+    int footerTop = tftHeight - 28;
+    int availH = footerTop - headerBottom;
+    if (REDIHAT_LOGO_H <= availH && REDIHAT_LOGO_W <= tftWidth) {
+        int logoY = headerBottom + (availH - REDIHAT_LOGO_H) / 2;
+        drawRedihatLogo(logoX, logoY);
+    } else if (REDIHAT_LOGO_H <= tftHeight && REDIHAT_LOGO_W <= tftWidth) {
+        drawRedihatLogo(logoX, (tftHeight - REDIHAT_LOGO_H) / 2);
+    }
+
+    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FP);
-    tft.drawCentreString(BRUCE_VERSION, tftWidth / 2, 25, 1);
-    tft.setTextSize(FM);
-    tft.drawCentreString(
-        "PREDATORY FIRMWARE", tftWidth / 2, tftHeight + 2, 1
-    ); // will draw outside the screen on non touch devices
+    tft.drawCentreString(BRUCE_VERSION, tftWidth / 2, tftHeight - 12, 1);
 }
 
 /*********************************************************************
@@ -289,7 +322,7 @@ void boot_screen() {
  *********************************************************************/
 void boot_screen_anim() {
     boot_screen();
-    int i = millis();
+    unsigned long startMs = millis();
     // checks for boot.jpg in SD and LittleFS for customization
     int boot_img = 0;
     bool drawn = false;
@@ -301,73 +334,56 @@ void boot_screen_anim() {
     else if (boot_img == 0 && LittleFS.exists("/boot.gif")) boot_img = 4;
     if (bruceConfig.theme.boot_img) boot_img = 5; // override others
 
-    tft.drawPixel(0, 0, 0);       // Forces back communication with TFT, to avoid ghosting
-                                  // Start image loop
-    while (millis() < i + 7000) { // boot image lasts for 5 secs
-        if ((millis() - i > 2000) && !drawn) {
-            tft.fillRect(0, 45, tftWidth, tftHeight - 45, bruceConfig.bgColor);
-            if (boot_img > 0 && !drawn) {
-                tft.fillScreen(bruceConfig.bgColor);
-                if (boot_img == 5) {
-                    drawImg(
-                        *bruceConfig.themeFS(),
-                        bruceConfig.getThemeItemImg(bruceConfig.theme.paths.boot_img),
-                        0,
-                        0,
-                        true,
-                        3600
-                    );
-                    Serial.println("Image from SD theme");
-                } else if (boot_img == 1) {
-                    drawImg(SD, "/boot.jpg", 0, 0, true);
-                    Serial.println("Image from SD");
-                } else if (boot_img == 2) {
-                    drawImg(LittleFS, "/boot.jpg", 0, 0, true);
-                    Serial.println("Image from LittleFS");
-                } else if (boot_img == 3) {
-                    drawImg(SD, "/boot.gif", 0, 0, true, 3600);
-                    Serial.println("Image from SD");
-                } else if (boot_img == 4) {
-                    drawImg(LittleFS, "/boot.gif", 0, 0, true, 3600);
-                    Serial.println("Image from LittleFS");
-                }
-                tft.drawPixel(0, 0, 0); // Forces back communication with TFT, to avoid ghosting
+    tft.drawPixel(0, 0, 0); // Forces back communication with TFT, to avoid ghosting
+    const unsigned long totalMs = (boot_img > 0) ? 5000UL : 1800UL;
+    const int barW = min(140, tftWidth - 40);
+    const int barX = (tftWidth - barW) / 2;
+    const int barY = tftHeight - 26;
+    if (!boot_img) {
+        tft.drawRect(barX, barY, barW, 6, bruceConfig.priColor);
+    }
+
+    while (millis() - startMs < totalMs) {
+        unsigned long elapsed = millis() - startMs;
+        if (boot_img > 0 && !drawn) {
+            tft.fillScreen(bruceConfig.bgColor);
+            if (boot_img == 5) {
+                drawImg(
+                    *bruceConfig.themeFS(),
+                    bruceConfig.getThemeItemImg(bruceConfig.theme.paths.boot_img),
+                    0,
+                    0,
+                    true,
+                    3600
+                );
+                Serial.println("Image from SD theme");
+            } else if (boot_img == 1) {
+                drawImg(SD, "/boot.jpg", 0, 0, true);
+                Serial.println("Image from SD");
+            } else if (boot_img == 2) {
+                drawImg(LittleFS, "/boot.jpg", 0, 0, true);
+                Serial.println("Image from LittleFS");
+            } else if (boot_img == 3) {
+                drawImg(SD, "/boot.gif", 0, 0, true, 3600);
+                Serial.println("Image from SD");
+            } else if (boot_img == 4) {
+                drawImg(LittleFS, "/boot.gif", 0, 0, true, 3600);
+                Serial.println("Image from LittleFS");
             }
+            tft.drawPixel(0, 0, 0); // Forces back communication with TFT, to avoid ghosting
             drawn = true;
+        } else if (!boot_img) {
+            int fillW = (int)((barW - 2) * min(elapsed, totalMs) / totalMs);
+            if (fillW > 0) tft.fillRect(barX + 1, barY + 1, fillW, 4, bruceConfig.priColor);
         }
-#if !defined(LITE_VERSION)
-        if (!boot_img && (millis() - i > 2200) && (millis() - i) < 2700)
-            tft.drawRect(2 * tftWidth / 3, tftHeight / 2, 2, 2, bruceConfig.priColor);
-        if (!boot_img && (millis() - i > 2700) && (millis() - i) < 2900)
-            tft.fillRect(0, 45, tftWidth, tftHeight - 45, bruceConfig.bgColor);
-        if (!boot_img && (millis() - i > 2900) && (millis() - i) < 3400)
-            tft.drawXBitmap(
-                2 * tftWidth / 3 - 30,
-                5 + tftHeight / 2,
-                bruce_small_bits,
-                bruce_small_width,
-                bruce_small_height,
-                bruceConfig.bgColor,
-                bruceConfig.priColor
-            );
-        if (!boot_img && (millis() - i > 3400) && (millis() - i) < 3600) tft.fillScreen(bruceConfig.bgColor);
-        if (!boot_img && (millis() - i > 3600))
-            tft.drawXBitmap(
-                (tftWidth - 238) / 2,
-                (tftHeight - 133) / 2,
-                bits,
-                bits_width,
-                bits_height,
-                bruceConfig.bgColor,
-                bruceConfig.priColor
-            );
-#endif
-        if (check(AnyKeyPress)) // If any key or M5 key is pressed, it'll jump the boot screen
+
+        if (check(AnyKeyPress)) // If any key is pressed, skip the boot splash
         {
             tft.fillScreen(bruceConfig.bgColor);
             delay(10);
             return;
         }
+        delay(20);
     }
 
     // Clear splashscreen
@@ -493,8 +509,9 @@ void setup() {
     tft.setRotation(bruceConfigPins.rotation);
     tft.fillScreen(TFT_BLACK);
     // bruceConfig is not read yet.. just to show something on screen due to long boot time
-    tft.setTextColor(TFT_PURPLE, TFT_BLACK);
-    tft.drawCentreString("Booting", tft.width() / 2, tft.height() / 2, 1);
+    tft.setTextColor(TFT_RED, TFT_BLACK);
+    tft.setTextSize(FP);
+    tft.drawCentreString("Booting...", tft.width() / 2, tftHeight - 24, 1);
     RAM_LOG("first-display-elem"); // first element drawn on screen
 
     _pre_storage_gpio();
@@ -614,13 +631,13 @@ void loop() {
     tft.setLogging();
     Serial.println(
         "\n"
-        "██████  ██████  ██    ██  ██████ ███████ \n"
-        "██   ██ ██   ██ ██    ██ ██      ██      \n"
-        "██████  ██████  ██    ██ ██      █████   \n"
-        "██   ██ ██   ██ ██    ██ ██      ██      \n"
-        "██████  ██   ██  ██████   ██████ ███████ \n"
-        "                                         \n"
-        "         PREDATORY FIRMWARE\n\n"
+        " ____  _               _             ______   ______  \n"
+        "/ ___|| | ___ _ __  __| | ___ _ __  / ___\\ \\ / /  _ \\ \n"
+        "\\___ \\| |/ _ \\ '_ \\/ _` |/ _ \\ '__|| |    \\ V /| | | |\n"
+        " ___) | |  __/ | | (_| |  __/ |   | |___  | | | |_| |\n"
+        "|____/|_|\\___|_| |_|\\__,_|\\___|_|    \\____| |_| |____/ \n"
+        "                                                       \n"
+        "         Slender CYD by REDIHAT LABS\n\n"
         "Tips: Connect to the WebUI for better experience\n"
         "      Add your network by sending: wifi add ssid password\n\n"
         "At your command:"

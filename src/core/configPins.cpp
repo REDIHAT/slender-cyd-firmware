@@ -525,7 +525,7 @@ void BruceConfigPins::setRotation(int value) {
 }
 
 void BruceConfigPins::validateRotationValue() {
-    if (rotation < 0 || rotation > 3) rotation = 1;
+    if (rotation < 0 || rotation > 3) rotation = ROTATION;
 }
 
 void BruceConfigPins::setBleName(String value) {

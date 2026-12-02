@@ -166,7 +166,7 @@ void GPSTracker::add_initial_file_data(File file) {
     file.println("<?xml-stylesheet type=\"text/xsl\" href=\"details.xsl\"?>");
     file.println("<gpx");
     file.println("  version=\"1.1\"");
-    file.println("  creator=\"Bruce Firmware\"");
+    file.println("  creator=\"Slender CYD Firmware\"");
     file.println("  xmlns=\"http://www.topografix.com/GPX/1/1\"");
     file.println("  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"");
     file.println(
@@ -174,24 +174,24 @@ void GPSTracker::add_initial_file_data(File file) {
     );
     file.println(">");
     file.println("  <metadata>");
-    file.println("    <name>Bruce GPS Tracker</name>");
-    file.println("    <desc>GPS Tracker using Bruce Firmware</desc>");
-    file.println("    <link href=\"https://bruce.computer\">");
-    file.println("      <text>Bruce Website</text>");
+    file.println("    <name>Slender GPS Tracker</name>");
+    file.println("    <desc>GPS Tracker using Slender CYD Firmware</desc>");
+    file.println("    <link href=\"https://github.com/REDIHAT/slender-cyd-firmware\">");
+    file.println("      <text>REDIHAT LABS</text>");
     file.println("    </link>");
     file.println("  </metadata>");
     file.println("  <trk>");
-    file.println("    <name>Bruce Route</name>");
-    file.println("    <desc>GPS route captured by Bruce firmware</desc>");
+    file.println("    <name>Slender Route</name>");
+    file.println("    <desc>GPS route captured by Slender CYD firmware</desc>");
     file.println("    <trkseg>");
 }
 
 void GPSTracker::add_final_file_data() {
     FS *fs;
     if (!getFsStorage(fs)) return;
-    if (filename == "" || !(*fs).exists("/BruceGPS/" + filename)) return;
+    if (filename == "" || !(*fs).exists("/SlenderGPS/" + filename)) return;
 
-    File file = (*fs).open("/BruceGPS/" + filename, FILE_APPEND);
+    File file = (*fs).open("/SlenderGPS/" + filename, FILE_APPEND);
 
     if (!file) return;
     file.println("    </trkseg>");
@@ -211,11 +211,11 @@ void GPSTracker::add_coord() {
 
     if (filename == "") create_filename();
 
-    if (!(*fs).exists("/BruceGPS")) (*fs).mkdir("/BruceGPS");
+    if (!(*fs).exists("/SlenderGPS")) (*fs).mkdir("/SlenderGPS");
 
     bool is_new_file = false;
-    if (!(*fs).exists("/BruceGPS/" + filename)) is_new_file = true;
-    File file = (*fs).open("/BruceGPS/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
+    if (!(*fs).exists("/SlenderGPS/" + filename)) is_new_file = true;
+    File file = (*fs).open("/SlenderGPS/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
 
     if (!file) {
         padprintln("Failed to open file for writing");

@@ -151,10 +151,10 @@ void startSessionLog(ClientProtocol protocol) {
 
         if (!bruceConfig.TerminalLog || !sdcardMounted) return;
 
-        if (!SD.exists("/Bruce")) SD.mkdir("/Bruce");
-        if (!SD.exists("/Bruce/Terminal")) SD.mkdir("/Bruce/Terminal");
+        if (!SD.exists("/Slender")) SD.mkdir("/Slender");
+        if (!SD.exists("/Slender/Terminal")) SD.mkdir("/Slender/Terminal");
 
-        String basePath = "/Bruce/Terminal/" + String(getProtocolName(protocol)) + "-" +
+        String basePath = "/Slender/Terminal/" + String(getProtocolName(protocol)) + "-" +
                           sanitizeSessionLogComponent(sessionHost);
         for (uint16_t index = 1; index < 10000; ++index) {
             String candidate = basePath + "_" + String(index) + ".log";
@@ -166,7 +166,7 @@ void startSessionLog(ClientProtocol protocol) {
             sessionLogEnabled = true;
             sessionLogPath = candidate;
 
-            String header = "=== Bruce Terminal Session ===\n";
+            String header = "=== Slender Terminal Session ===\n";
             header += "Protocol: " + String(getProtocolName(protocol)) + "\n";
             header += "Host: " + sessionHost + "\n";
             if (!sessionUser.isEmpty()) header += "User: " + sessionUser + "\n";

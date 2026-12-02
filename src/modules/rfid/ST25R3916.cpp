@@ -527,7 +527,7 @@ bool ST25R3916::_buildLoadedNdefMessage(std::vector<uint8_t> &ndefOut) {
     if (st25ExtractNdefMessageFromPageDump(strAllPages, ndefOut)) return true;
     if (st25BuildNdefMessageFromStruct(ndefMessage, ndefOut)) return true;
 
-    std::vector<uint8_t> uriPayload = Ndef::urlNdefAbbrv("https://bruce.computer");
+    std::vector<uint8_t> uriPayload = Ndef::urlNdefAbbrv("https://github.com/REDIHAT/slender-cyd-firmware");
     ndefOut = Ndef::newMessage(uriPayload);
     return !ndefOut.empty();
 }
@@ -1429,7 +1429,7 @@ int ST25R3916::load() {
     FS *fs;
     if (!getFsStorage(fs)) return FAILURE;
 
-    String filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
+    String filepath = loopSD(*fs, true, "RFID|NFC", "/SlenderRFID");
     if (filepath.length() == 0) return FAILURE;
 
     return loadFromFile(filepath);
@@ -2049,7 +2049,7 @@ int ST25R3916::saveFlipper(const String &filename) {
     FS *fs;
     if (!getFsStorage(fs)) return FAILURE;
 
-    File file = createNewFile(fs, "/BruceRFID", filename + ".nfc");
+    File file = createNewFile(fs, "/SlenderRFID", filename + ".nfc");
     if (!file) return FAILURE;
 
     String devType = ntagVariant.length() ? ntagVariant : printableUID.picc_type;
@@ -2093,10 +2093,10 @@ int ST25R3916::save(const String &filename) {
     FS *fs;
     if (!getFsStorage(fs)) return FAILURE;
 
-    File file = createNewFile(fs, "/BruceRFID", filename + ".rfid");
+    File file = createNewFile(fs, "/SlenderRFID", filename + ".rfid");
     if (!file) return FAILURE;
 
-    file.println("Filetype: Bruce RFID File");
+    file.println("Filetype: Slender RFID File");
     file.println("Version 1");
     file.println("Device type: " + printableUID.picc_type);
     file.println("# UID, ATQA and SAK are common for all formats");
@@ -2756,7 +2756,7 @@ int ST25R3916::_saveMifareClassicFlipper(const String &filename) {
     FS *fs;
     if (!getFsStorage(fs)) return FAILURE;
 
-    File file = createNewFile(fs, "/BruceRFID", filename + ".nfc");
+    File file = createNewFile(fs, "/SlenderRFID", filename + ".nfc");
     if (!file) return FAILURE;
 
     String type = mfcType.length() ? mfcType : "1K";
@@ -3118,8 +3118,8 @@ void ST25R3916::_buildT4TFiles() {
         memcpy(&rec[4], ndefMessage.payload, ndefMessage.payloadSize);
         rl = (uint16_t)(4 + ndefMessage.payloadSize);
     } else {
-        // Default: URI "https://bruce.computer".
-        const char *url = "bruce.computer";
+        // Default: URI "https://github.com/REDIHAT/slender-cyd-firmware".
+        const char *url = "github.com/REDIHAT/slender-cyd-firmware";
         uint8_t ul = (uint8_t)strlen(url);
         rec[0] = 0xD1;
         rec[1] = 0x01;

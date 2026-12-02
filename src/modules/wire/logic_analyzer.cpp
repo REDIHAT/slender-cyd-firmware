@@ -403,10 +403,10 @@ static void la_save_csv() {
         displayError("No storage available", true);
         return;
     }
-    if (!fs->exists("/BruceLA")) fs->mkdir("/BruceLA");
+    if (!fs->exists("/SlenderLA")) fs->mkdir("/SlenderLA");
     char filename[32];
     int index = 0;
-    do { snprintf(filename, sizeof(filename), "/BruceLA/la_%d.csv", index++); } while (fs->exists(filename));
+    do { snprintf(filename, sizeof(filename), "/SlenderLA/la_%d.csv", index++); } while (fs->exists(filename));
 
     File file = fs->open(filename, FILE_WRITE, true);
     if (!file) {

@@ -1146,8 +1146,8 @@ void wifi_recover_menu() {
         return;
     }
 
-    const String PCAP_ROOT = "/BrucePCAP";
-    const String PCAP_DIR = "/BrucePCAP/handshakes";
+    const String PCAP_ROOT = "/SlenderPCAP";
+    const String PCAP_DIR = "/SlenderPCAP/handshakes";
 
     if (!(*fs).exists(PCAP_ROOT)) {
         if ((*fs).mkdir(PCAP_ROOT)) padprintf("Created: %s\n", PCAP_ROOT.c_str());

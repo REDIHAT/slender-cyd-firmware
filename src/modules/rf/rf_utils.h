@@ -23,6 +23,7 @@ extern bool rmtInstalled;
 bool initRfModule(String mode = "", float frequency = 0);
 void deinitRfModule();
 void initCC1101once(SPIClass *SSPI);
+void cc1101SetPaControl(bool txActive, bool rxActive);
 
 void setMHZ(float frequency);
 int find_pulse_index(const std::vector<int> &indexed_durations, int duration);

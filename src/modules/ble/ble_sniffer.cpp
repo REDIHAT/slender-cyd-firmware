@@ -114,7 +114,7 @@ void BLE_Sniffer() {
             isCapturing = !isCapturing;
             if (isCapturing) {
                 if (firstRun) {
-                    NimBLEDevice::init("BruceSniffer");
+                    NimBLEDevice::init("SlenderSniffer");
                     vTaskDelay(10 / portTICK_PERIOD_MS);
                     pSnifferScan = NimBLEDevice::getScan();
                     if (!pSnifferScan) {
@@ -295,9 +295,9 @@ void BLE_Sniffer() {
             }
 
             if (fs && !storageType.isEmpty()) {
-                if (!fs->exists("/BruceSniffer")) fs->mkdir("/BruceSniffer");
+                if (!fs->exists("/SlenderSniffer")) fs->mkdir("/SlenderSniffer");
 
-                String filename = "/BruceSniffer/sniffer_" + String(millis()) + ".txt";
+                String filename = "/SlenderSniffer/sniffer_" + String(millis()) + ".txt";
                 File file = fs->open(filename, FILE_WRITE);
                 if (file) {
                     file.println("=== BLE SNIFFER CAPTURE ===");

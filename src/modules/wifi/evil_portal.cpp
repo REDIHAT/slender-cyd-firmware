@@ -330,8 +330,8 @@ void EvilPortal::loop() {
                  [this, &shouldRedraw]() {
                      FS *fs;
                      if (getFsStorage(fs)) {
-                         if (fs->exists("/BruceEvilCreds")) {
-                             loopSD(*fs, false, "CSV", "/BruceEvilCreds");
+                         if (fs->exists("/SlenderEvilCreds")) {
+                             loopSD(*fs, false, "CSV", "/SlenderEvilCreds");
                          } else {
                              displayTextLine("No credentials yet");
                              vTaskDelay(1000);
@@ -822,14 +822,14 @@ void EvilPortal::saveToCSV(const String &csvLine, bool isAPname) {
         return;
     }
 
-    if (!fs->exists("/BruceEvilCreds")) fs->mkdir("/BruceEvilCreds");
+    if (!fs->exists("/SlenderEvilCreds")) fs->mkdir("/SlenderEvilCreds");
 
     File file;
 
     if (!isAPname) {
-        file = fs->open("/BruceEvilCreds/" + outputFile, FILE_APPEND);
+        file = fs->open("/SlenderEvilCreds/" + outputFile, FILE_APPEND);
     } else {
-        file = fs->open("/BruceEvilCreds/" + apName + "_creds.csv", FILE_APPEND);
+        file = fs->open("/SlenderEvilCreds/" + apName + "_creds.csv", FILE_APPEND);
     }
 
     if (!file) {

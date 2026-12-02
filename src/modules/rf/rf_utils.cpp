@@ -16,7 +16,7 @@ const int range_limits[4][2] = {
 const char *subghz_frequency_ranges[] = {"300-348 MHz", "387-464 MHz", "779-928 MHz", "All ranges"};
 
 String rf_subghz_header(float frequencyMHz) {
-    return "Filetype: Bruce SubGhz File\nVersion: 1\n" + String("Frequency: ") +
+    return "Filetype: Slender SubGhz File\nVersion: 1\n" + String("Frequency: ") +
            String(int(frequencyMHz * 1000000)) + "\n";
 }
 const float subghz_frequency_list[] = {
@@ -316,6 +316,7 @@ bool initRfModule(String mode, float frequency) {
         if (mode == "tx") {
             ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
             ioExpander.turnPinOnOff(IO_EXP_CC_TX, HIGH);
+            cc1101SetPaControl(true, false);
             pinMode(bruceConfigPins.CC1101_bus.io0, OUTPUT);
             ELECHOUSE_cc1101.setPA(12); // set TxPower. The following settings are possible depending
             Serial.println("cc1101 setPA();");
@@ -324,6 +325,7 @@ bool initRfModule(String mode, float frequency) {
         } else if (mode == "rx") {
             ioExpander.turnPinOnOff(IO_EXP_CC_RX, HIGH);
             ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
+            cc1101SetPaControl(false, true);
             pinMode(bruceConfigPins.CC1101_bus.io0, INPUT);
             ELECHOUSE_cc1101.SetRx();
             Serial.println("cc1101 SetRx();");
@@ -356,6 +358,24 @@ bool initRfModule(String mode, float frequency) {
     return true;
 }
 
+void cc1101SetPaControl(bool txActive, bool rxActive) {
+#if defined(CC1101_TX_EN) && (CC1101_TX_EN >= 0)
+    // Skip TX_EN if NRF24 CSN is configured on the same GPIO (non-PA standard wiring).
+    if (bruceConfigPins.NRF24_bus.cs != (gpio_num_t)CC1101_TX_EN) {
+        pinMode(CC1101_TX_EN, OUTPUT);
+        digitalWrite(CC1101_TX_EN, txActive ? HIGH : LOW);
+    }
+#endif
+#if defined(CC1101_RX_EN) && (CC1101_RX_EN >= 0)
+    if (bruceConfigPins.NRF24_bus.cs != (gpio_num_t)CC1101_RX_EN) {
+        pinMode(CC1101_RX_EN, OUTPUT);
+        digitalWrite(CC1101_RX_EN, rxActive ? HIGH : LOW);
+    }
+#endif
+    (void)txActive;
+    (void)rxActive;
+}
+
 void deinitRfModule() {
     if (bruceConfigPins.rfModule == CC1101_SPI_MODULE) {
         if (cc1101_spi_ready) {
@@ -366,6 +386,7 @@ void deinitRfModule() {
         digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
         ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
         ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
+        cc1101SetPaControl(false, false);
     } else digitalWrite(bruceConfigPins.rfTx, LED_OFF);
 }
 
@@ -456,15 +477,23 @@ void setMHZ(float frequency) {
             preciseCalibration ? (previousMode != 0 ? previousMode : cc1101_mode_hint) : 0;
         const bool isTxProfile = (targetMode == 1);
 
-        if (preciseCalibration && previousMode != 0) ELECHOUSE_cc1101.setSidle();
+        if (preciseCalibration && previousMode != 0) {
+            cc1101SetPaControl(false, false);
+            ELECHOUSE_cc1101.setSidle();
+        }
 
         ELECHOUSE_cc1101.setMHZ(frequency);
 
         if (preciseCalibration) {
             cc1101ApplyPreciseCalibration(frequency, isTxProfile);
 
-            if (previousMode == 1) ELECHOUSE_cc1101.SetTx();
-            else if (previousMode == 2) ELECHOUSE_cc1101.SetRx();
+            if (previousMode == 1) {
+                cc1101SetPaControl(true, false);
+                ELECHOUSE_cc1101.SetTx();
+            } else if (previousMode == 2) {
+                cc1101SetPaControl(false, true);
+                ELECHOUSE_cc1101.SetRx();
+            }
         }
     }
 }

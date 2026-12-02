@@ -65,14 +65,14 @@ int gsetRotation(bool set) {
     int getRot = bruceConfigPins.rotation;
     int result = ROTATION;
     int mask = ROTATION > 1 ? -2 : 2;
+    const bool portraitDefault = !(ROTATION & 1);
 
     options = {
         {"Default",         [&]() { result = ROTATION; }                        },
-        {"Landscape (180)", [&]() { result = ROTATION + mask; }                 },
+        {portraitDefault ? "Portrait (180)" : "Landscape (180)", [&]() { result = ROTATION + mask; }},
 #if TFT_WIDTH >= 170 && TFT_HEIGHT >= 240
-        {"Portrait (+90)",  [&]() { result = ROTATION > 0 ? ROTATION - 1 : 3; } },
-        {"Portrait (-90)",  [&]() { result = ROTATION == 3 ? 0 : ROTATION + 1; }},
-
+        {portraitDefault ? "Landscape (+90)" : "Portrait (+90)", [&]() { result = ROTATION > 0 ? ROTATION - 1 : 3; }},
+        {portraitDefault ? "Landscape (-90)" : "Portrait (-90)", [&]() { result = ROTATION == 3 ? 0 : ROTATION + 1; }},
 #endif
     };
     addOptionToMainMenu();
@@ -741,7 +741,7 @@ void setRFModuleMenu() {
         if (presetIdx >= 0) {
             const BruceConfigPins::SPIPinPreset &preset = bruceConfigPins.CC1101_presets[presetIdx];
             bruceConfigPins.setCC1101Pins(preset.pins);
-            bruceConfigPins.setNrf24Pins(preset.pins);
+            if (preset.syncOtherRadio) bruceConfigPins.setNrf24Pins(preset.pins);
         }
         if (initRfModule()) {
             bruceConfigPins.setRfModule(CC1101_SPI_MODULE);
@@ -1346,11 +1346,11 @@ void setGpsBaudrateMenu() {
 **  Handles Menu to set the WiFi AP SSID
 **********************************************************************/
 void setWifiApSsidMenu() {
-    const bool isDefault = bruceConfig.wifiAp.ssid == "BruceNet";
+    const bool isDefault = bruceConfig.wifiAp.ssid == "SlenderCYD";
 
     options = {
-        {"Default (BruceNet)",
-         [=]() { bruceConfig.setWifiApCreds("BruceNet", bruceConfig.wifiAp.pwd); },
+        {"Default (SlenderCYD)",
+         [=]() { bruceConfig.setWifiApCreds("SlenderCYD", bruceConfig.wifiAp.pwd); },
          isDefault                                                                            },
         {"Custom",
          [=]() {
@@ -1371,11 +1371,11 @@ void setWifiApSsidMenu() {
 **  Handles Menu to set the WiFi AP Password
 **********************************************************************/
 void setWifiApPasswordMenu() {
-    const bool isDefault = bruceConfig.wifiAp.pwd == "brucenet";
+    const bool isDefault = bruceConfig.wifiAp.pwd == "slendercyd";
 
     options = {
-        {"Default (brucenet)",
-         [=]() { bruceConfig.setWifiApCreds(bruceConfig.wifiAp.ssid, "brucenet"); },
+        {"Default (slendercyd)",
+         [=]() { bruceConfig.setWifiApCreds(bruceConfig.wifiAp.ssid, "slendercyd"); },
          isDefault                                                                             },
         {"Custom",
          [=]() {
@@ -1885,7 +1885,7 @@ void enableBLEAPI() {
     // looks like it does nothing and gets pressed repeatedly (which cycles the
     // BLE stack setup/teardown and can corrupt the GATT table).
     if (ble_api_enabled) {
-        displayInfo("BLE API ON > Advertising as 'Bruce'", true);
+        displayInfo("BLE API ON > Advertising as 'SlenderCYD'", true);
     } else {
         displayInfo("BLE API OFF", true);
     }
@@ -1898,63 +1898,16 @@ bool appStoreInstalled() {
         return false;
     }
 
-    return fs->exists("/BruceJS/Tools/App Store.bin");
+    return fs->exists("/SlenderJS/Tools/App Store.bin");
 }
 
 #include <HTTPClient.h>
 void installAppStoreJS() {
-
-    if (!WiFi.isConnected()) { wifiConnectMenu(WIFI_STA); }
-    if (!WiFi.isConnected()) {
-        displayWarning("WiFi not connected", true);
-        return;
-    }
-
     FS *fs;
-    if (!getFsStorage(fs)) {
-        log_i("Fail getting filesystem");
-        return;
+    if (getFsStorage(fs)) {
+        if (!fs->exists("/SlenderJS")) fs->mkdir("/SlenderJS");
     }
-
-    if (!fs->exists("/BruceJS")) {
-        if (!fs->mkdir("/BruceJS")) {
-            displayWarning("Failed to create /BruceJS directory", true);
-            return;
-        }
-    }
-
-    if (!fs->exists("/BruceJS/Tools")) {
-        if (!fs->mkdir("/BruceJS/Tools")) {
-            displayWarning("Failed to create /BruceJS/Tools directory", true);
-            return;
-        }
-    }
-
-    HTTPClient http;
-    http.begin("http://appstore.bruce.computer/service/appstorebin/");
-    int httpCode = http.GET();
-    if (httpCode != 200) {
-        http.end();
-        displayWarning("Failed to download App Store", true);
-        return;
-    }
-
-    File file = fs->open("/BruceJS/Tools/App Store.bin", FILE_WRITE);
-    if (!file) {
-        displayWarning("Failed to save App Store", true);
-        return;
-    }
-    file.print(http.getString());
-    http.end();
-    file.close();
-
-    // Check for old App Store.js and delete if found
-    if (fs->exists("/BruceJS/Tools/App Store.js")) {
-        fs->remove("/BruceJS/Tools/App Store.js");
-    }
-
-    displaySuccess("App Store installed", true);
-    displaySuccess("Goto JS Interpreter -> Tools -> App Store", true);
+    displayInfo("Place .js apps in /SlenderJS", true);
 }
 #endif
 
@@ -2080,7 +2033,7 @@ void calibrateTouch() {
     tft.setTextSize(FP);
     const int16_t lineHeight = LH;
     int16_t y = (_h - lineHeight * 4) / 2;
-    drawCenteredLine("Bruce Touch Calibration", y);
+    drawCenteredLine("Slender Touch Calibration", y);
     y += lineHeight;
     drawCenteredLine("---------------------------", y);
     y += lineHeight;

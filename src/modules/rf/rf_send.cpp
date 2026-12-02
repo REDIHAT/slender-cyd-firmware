@@ -49,7 +49,7 @@ void sendCustomRF() {
     returnToMenu = false;
     filepath = "";
 
-    String startPath = "/BruceRF";
+    String startPath = "/SlenderRF";
 
     while (!returnToMenu) {
         num_steps_keeloq = 1;
@@ -124,7 +124,7 @@ void select_menu_option(bool keeloq) {
 }
 
 void keeloq_save(RfCodes data) {
-    String subfile_out = "Filetype: Bruce SubGhz File\nVersion 1\n";
+    String subfile_out = "Filetype: Slender SubGhz File\nVersion 1\n";
     subfile_out += "Frequency: " + String(data.frequency) + "\n";
     subfile_out += "Preset: " + String(data.preset == "" ? String("Ook650Async") : data.preset) + "\n";
     subfile_out += "Protocol: KeeLoq\n";
@@ -466,6 +466,7 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         // -10  -6    0    5    7    10   11   12)   Default is max!
         ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
         ioExpander.turnPinOnOff(IO_EXP_CC_TX, HIGH);
+        cc1101SetPaControl(true, false);
         ELECHOUSE_cc1101.SetTx();
     } else {
         // other single-pinned modules in use

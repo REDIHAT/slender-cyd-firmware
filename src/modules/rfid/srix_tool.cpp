@@ -599,11 +599,11 @@ void SRIXTool::save_file() {
     }
 
     // Create directory if it does not exist
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if (!(*fs).exists("/BruceRFID/SRIX")) (*fs).mkdir("/BruceRFID/SRIX");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if (!(*fs).exists("/SlenderRFID/SRIX")) (*fs).mkdir("/SlenderRFID/SRIX");
 
     // Check if the file already exists and add number
-    String filepath = "/BruceRFID/SRIX/" + filename;
+    String filepath = "/SlenderRFID/SRIX/" + filename;
     if ((*fs).exists(filepath + ".srix")) {
         int i = 1;
         while ((*fs).exists(filepath + "_" + String(i) + ".srix")) i++;
@@ -621,7 +621,7 @@ void SRIXTool::save_file() {
     }
 
     // Write header
-    file.println("Filetype: Bruce SRIX Dump");
+    file.println("Filetype: Slender SRIX Dump");
     file.println("UID: " + uid_str);
     file.println("Blocks: 128");
     file.println("Data size: 512");
@@ -667,17 +667,17 @@ void SRIXTool::load_file() {
     }
 
     // Verify that the directory exists
-    if (!(*fs).exists("/BruceRFID/SRIX")) {
+    if (!(*fs).exists("/SlenderRFID/SRIX")) {
         displayError("No dumps found!");
         delay(1500);
-        displayError("Folder /BruceRFID/SRIX missing");
+        displayError("Folder /SlenderRFID/SRIX missing");
         delay(2000);
         set_state(IDLE_MODE);
         return;
     }
 
     // List all .srix files in the directory
-    File dir = (*fs).open("/BruceRFID/SRIX");
+    File dir = (*fs).open("/SlenderRFID/SRIX");
     if (!dir || !dir.isDirectory()) {
         displayError("Cannot open SRIX folder!");
         delay(1500);
@@ -714,7 +714,7 @@ void SRIXTool::load_file() {
 
     options = {};
     for (const String &fname : fileList) {
-        options.emplace_back(fname, [this, fname, fs]() { load_file_data(fs, "/BruceRFID/SRIX/" + fname); });
+        options.emplace_back(fname, [this, fname, fs]() { load_file_data(fs, "/SlenderRFID/SRIX/" + fname); });
     }
     options.emplace_back("Cancel", [this]() { set_state(IDLE_MODE); });
 
@@ -823,7 +823,7 @@ void SRIXTool::load_file_data(FS *fs, const String &filepath) {
     String filename = filepath;
     int lastSlash = filename.lastIndexOf('/');
     if (lastSlash >= 0) {
-        filename = filename.substring(lastSlash + 1); // Remove "/BruceRFID/SRIX/"
+        filename = filename.substring(lastSlash + 1); // Remove "/SlenderRFID/SRIX/"
     }
 
     current_state = LOAD_MODE;
@@ -1072,11 +1072,11 @@ String SRIXTool::save_file_headless(const String &filename) {
     if (!getFsStorage(fs)) return "";
 
     // Create directories if needed
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if (!(*fs).exists("/BruceRFID/SRIX")) (*fs).mkdir("/BruceRFID/SRIX");
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if (!(*fs).exists("/SlenderRFID/SRIX")) (*fs).mkdir("/SlenderRFID/SRIX");
 
     // Build filepath
-    String filepath = "/BruceRFID/SRIX/" + filename;
+    String filepath = "/SlenderRFID/SRIX/" + filename;
     if (!filename.endsWith(".srix")) filepath += ".srix";
 
     // Handle existing file
@@ -1100,7 +1100,7 @@ String SRIXTool::save_file_headless(const String &filename) {
     uid_str.toUpperCase();
 
     // Write header
-    file.println("Filetype: Bruce SRIX Dump");
+    file.println("Filetype: Slender SRIX Dump");
     file.println("UID: " + uid_str);
     file.println("Blocks: 128");
     file.println("Data size: 512");
@@ -1133,7 +1133,7 @@ int SRIXTool::load_file_headless(const String &filename) {
     if (!getFsStorage(fs)) return -1;
 
     // Build filepath
-    String filepath = "/BruceRFID/SRIX/" + filename;
+    String filepath = "/SlenderRFID/SRIX/" + filename;
     if (!filename.endsWith(".srix")) filepath += ".srix";
 
     if (!(*fs).exists(filepath)) return -2; // File not found

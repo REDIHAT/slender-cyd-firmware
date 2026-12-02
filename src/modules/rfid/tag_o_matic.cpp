@@ -713,19 +713,19 @@ void TagOMatic::save_scan_result() {
 
     String filename = "scan_result";
 
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if (!(*fs).exists("/BruceRFID/Scans")) (*fs).mkdir("/BruceRFID/Scans");
-    if ((*fs).exists("/BruceRFID/Scans/" + filename + ".rfidscan")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if (!(*fs).exists("/SlenderRFID/Scans")) (*fs).mkdir("/SlenderRFID/Scans");
+    if ((*fs).exists("/SlenderRFID/Scans/" + filename + ".rfidscan")) {
         int i = 1;
         filename += "_";
-        while ((*fs).exists("/BruceRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
+        while ((*fs).exists("/SlenderRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
         filename += String(i);
     }
-    File file = (*fs).open("/BruceRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
 
     if (!file) { return; }
 
-    file.println("Filetype: Bruce RFID Scan Result");
+    file.println("Filetype: Slender RFID Scan Result");
     for (String uid : _scanned_tags) { file.println(uid); }
 
     file.close();
@@ -834,7 +834,7 @@ String TagOMatic::save_file_headless(const String &filename) {
 
     if (result == RFIDInterface::SUCCESS) {
         // Build and return path
-        return "/BruceRFID/" + filename + ".rfid";
+        return "/SlenderRFID/" + filename + ".rfid";
     }
 
     return ""; // Error
@@ -849,7 +849,7 @@ int TagOMatic::load_file_headless(const String &filename) {
     String fname = filename;
     if (!fname.endsWith(".rfid")) { fname += ".rfid"; }
 
-    String filepath = "/BruceRFID/" + fname;
+    String filepath = "/SlenderRFID/" + fname;
 
     if (!(*fs).exists(filepath)) {
         return RFIDInterface::TAG_NOT_PRESENT; // File not found

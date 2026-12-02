@@ -197,9 +197,12 @@ public:
         SPIPins pins;
         // Optional wiring-diagram URL shown as a QR code if the module isn't found with this preset.
         const char *wiringQrUrl = nullptr;
+        // True on boards where CC1101 and NRF24 share one expansion header (M5Stack Grove/Cap);
+        // false when their pin presets are independent (e.g. Slender CYD wiring).
+        bool syncOtherRadio = true;
     };
 
-    const char *filepath = "/brucePins.conf";
+    const char *filepath = "/slenderPins.conf";
 
     // SPI Buses
 
@@ -234,7 +237,7 @@ public:
     UARTPins badusb_bus;
 
     // Screen Rotation
-    int rotation = ROTATION > 1 ? 3 : 1;
+    int rotation = ROTATION;
 
     // BLE
     String bleName = String("Keyboard_" + String((uint8_t)(ESP.getEfuseMac() >> 32), HEX));

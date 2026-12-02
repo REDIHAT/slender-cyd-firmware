@@ -66,8 +66,6 @@ static DeviceTouch touchCfg() {
 ***************************************************************************************/
 void _setup_gpio() {
     // Board's default/generic SPI bus (used by drivers without their own bus, e.g. RC522-SPI)
-    bruceConfigPins.outer_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
-    bruceConfigPins.PN532_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
     bruceConfigPins.i2c_bus = {(gpio_num_t)27, (gpio_num_t)22}; // sda, scl
 
 #if defined(SYS_I2C_SDA) && defined(SYS_I2C_SCL)
@@ -75,15 +73,17 @@ void _setup_gpio() {
 #endif
 
     bruceConfigPins.badusb_bus = {(gpio_num_t)22, (gpio_num_t)27}; // rx, tx (CH9329)
-    bruceConfigPins.irTx = 22;
-    bruceConfigPins.irRx = 27;
-    bruceConfigPins.rfTx = 27;
-    bruceConfigPins.rfRx = 22;
     bruceConfigPins.SDCARD_bus = {
         (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)5
     }; // sck,miso,mosi,cs
 #if defined(ST7796_DRIVER)
     // CYD35_base variant (CYD-3248S035x)
+    bruceConfigPins.outer_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
+    bruceConfigPins.PN532_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
+    bruceConfigPins.irTx = 22;
+    bruceConfigPins.irRx = 27;
+    bruceConfigPins.rfTx = 27;
+    bruceConfigPins.rfRx = 22;
     bruceConfigPins.rotation = 1;
     bruceConfigPins.uart_bus = {(gpio_num_t)3, (gpio_num_t)1}; // rx, tx
     bruceConfigPins.gps_bus = {(gpio_num_t)3, (gpio_num_t)1};  // rx, tx
@@ -99,20 +99,61 @@ void _setup_gpio() {
     }; // sck,miso,mosi,cs,int,rst
 #endif
 #else
-    // CYD_base variant (CYD-2432Sxxx)
-    bruceConfigPins.rotation = 3;
+    // CYD_base variant (2.8" Slender CYD / ESP32-2432S028 with E07 PA pinout)
+    bruceConfigPins.outer_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)17};
+    bruceConfigPins.PN532_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)17};
+    bruceConfigPins.irTx = 22;
+    bruceConfigPins.irRx = 35;
+    bruceConfigPins.rfTx = 22;
+    bruceConfigPins.rfRx = 35;
+    bruceConfigPins.rotation = ROTATION;
     bruceConfigPins.uart_bus = {(gpio_num_t)1, (gpio_num_t)3}; // rx, tx
     bruceConfigPins.gps_bus = {(gpio_num_t)1, (gpio_num_t)3};  // rx, tx
     bruceConfigPins.CC1101_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, GPIO_NUM_NC
-    }; // sck,miso,mosi,cs,gdo0,gdo2
+        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, (gpio_num_t)35
+    }; // sck,miso,mosi,cs,gdo0(tx),gdo2(rx)
     bruceConfigPins.NRF24_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22
-    }; // sck,miso,mosi,cs(ss),ce
+        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)26, (gpio_num_t)16, (gpio_num_t)17
+    }; // sck,miso,mosi,cs(csn),ce,irq (CSN=26 avoids E07 TX_EN on GPIO 4)
+    bruceConfigPins.NRF24_presets = {
+        {"Slender PA (CSN=26)",
+         {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)26, (gpio_num_t)16, (gpio_num_t)17},
+         nullptr,
+         false},
+        {"Slender Std (CSN=4)",
+         {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)4, (gpio_num_t)16, (gpio_num_t)17},
+         nullptr,
+         false},
+    };
+    bruceConfigPins.rfModule = CC1101_SPI_MODULE;
+    bruceConfigPins.rfidModule = PN532_SPI_MODULE;
 #if !defined(LITE_VERSION)
     bruceConfigPins.W5500_bus = {
         (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, GPIO_NUM_NC
     }; // sck,miso,mosi,cs,int,rst
+#endif
+
+    // Park shared VSPI chip-select lines HIGH and radio PA/CE lines LOW before SD mount.
+    pinMode(bruceConfigPins.SDCARD_bus.cs, OUTPUT);
+    digitalWrite(bruceConfigPins.SDCARD_bus.cs, HIGH);
+    pinMode(bruceConfigPins.CC1101_bus.cs, OUTPUT);
+    digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
+    pinMode(bruceConfigPins.NRF24_bus.cs, OUTPUT);
+    digitalWrite(bruceConfigPins.NRF24_bus.cs, HIGH);
+    pinMode(bruceConfigPins.NRF24_bus.io0, OUTPUT);
+    digitalWrite(bruceConfigPins.NRF24_bus.io0, LOW);
+    pinMode(bruceConfigPins.PN532_bus.cs, OUTPUT);
+    digitalWrite(bruceConfigPins.PN532_bus.cs, HIGH);
+    pinMode(bruceConfigPins.CC1101_bus.io2, INPUT);
+#if defined(CC1101_TX_EN) && (CC1101_TX_EN >= 0)
+    if (bruceConfigPins.NRF24_bus.cs != (gpio_num_t)CC1101_TX_EN) {
+        pinMode(CC1101_TX_EN, OUTPUT);
+        digitalWrite(CC1101_TX_EN, LOW);
+    }
+#endif
+#if defined(CC1101_RX_EN) && (CC1101_RX_EN >= 0)
+    pinMode(CC1101_RX_EN, OUTPUT);
+    digitalWrite(CC1101_RX_EN, LOW);
 #endif
 #endif
 
@@ -174,24 +215,12 @@ void _post_setup_gpio() {
 
     bruceConfigPins.gpsBaudrate = 9600;
 
-    bool pinsChanged = false;
-    if (bruceConfigPins.rfTx != 22) {
-        bruceConfigPins.rfTx = 22;
-        pinsChanged = true;
+    // If the user switched NRF24 CSN in slenderPins.conf (e.g. GPIO 4 standard wiring),
+    // make sure that CS line is parked HIGH after storage loads.
+    if (bruceConfigPins.NRF24_bus.cs >= 0) {
+        pinMode(bruceConfigPins.NRF24_bus.cs, OUTPUT);
+        digitalWrite(bruceConfigPins.NRF24_bus.cs, HIGH);
     }
-    if (bruceConfigPins.rfRx != 27) {
-        bruceConfigPins.rfRx = 27;
-        pinsChanged = true;
-    }
-    if (bruceConfigPins.irTx != 22) {
-        bruceConfigPins.irTx = 22;
-        pinsChanged = true;
-    }
-    if (bruceConfigPins.irRx != 27) {
-        bruceConfigPins.irRx = 27;
-        pinsChanged = true;
-    }
-    if (pinsChanged) bruceConfigPins.saveFile();
 }
 
 /*********************************************************************
@@ -222,6 +251,7 @@ void InputHandler(void) {
 ** Turns off the device (or try to)
 **********************************************************************/
 void powerOff() {
+    pinMode(GPIO_NUM_0, INPUT_PULLUP);
     esp_sleep_enable_ext0_wakeup(GPIO_NUM_0, LOW);
     esp_deep_sleep_start();
 }

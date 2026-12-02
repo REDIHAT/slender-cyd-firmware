@@ -233,7 +233,7 @@ int RFID2::load() {
     FS *fs;
 
     if (!getFsStorage(fs)) return FAILURE;
-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
+    filepath = loopSD(*fs, true, "RFID|NFC", "/SlenderRFID");
     file = fs->open(filepath, FILE_READ);
 
     if (!file) { return FAILURE; }
@@ -268,18 +268,18 @@ int RFID2::save(const String &filename) {
     if (!getFsStorage(fs)) return FAILURE;
 
     String fname = filename;
-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
-    if ((*fs).exists("/BruceRFID/" + fname + ".rfid")) {
+    if (!(*fs).exists("/SlenderRFID")) (*fs).mkdir("/SlenderRFID");
+    if ((*fs).exists("/SlenderRFID/" + fname + ".rfid")) {
         int i = 1;
         fname += "_";
-        while ((*fs).exists("/BruceRFID/" + fname + String(i) + ".rfid")) i++;
+        while ((*fs).exists("/SlenderRFID/" + fname + String(i) + ".rfid")) i++;
         fname += String(i);
     }
-    File file = (*fs).open("/BruceRFID/" + fname + ".rfid", FILE_WRITE);
+    File file = (*fs).open("/SlenderRFID/" + fname + ".rfid", FILE_WRITE);
 
     if (!file) { return FAILURE; }
 
-    file.println("Filetype: Bruce RFID File");
+    file.println("Filetype: Slender RFID File");
     file.println("Version 1");
     file.println("Device type: " + printableUID.picc_type);
     file.println("# UID, ATQA and SAK are common for all formats");

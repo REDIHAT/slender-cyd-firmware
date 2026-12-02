@@ -255,7 +255,7 @@ void ble_scan() {
 
 bool initBLEServer() {
     uint64_t chipid = ESP.getEfuseMac();
-    String blename = "Bruce-" + String((uint8_t)(chipid >> 32), HEX);
+    String blename = "Slender-" + String((uint8_t)(chipid >> 32), HEX);
 
     if (!is_ble_inited) {
         BLEDevice::init(blename.c_str());
@@ -315,7 +315,7 @@ void disPlayBLESend() {
     pServer->getAdvertising()->start();
 
     uint64_t chipid = ESP.getEfuseMac();
-    String blename = "Bruce-" + String((uint8_t)(chipid >> 32), HEX);
+    String blename = "Slender-" + String((uint8_t)(chipid >> 32), HEX);
 
     BLEConnected = true;
 

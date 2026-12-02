@@ -199,7 +199,7 @@ class ProtoPirate {
         }
         FS *fs = nullptr;
         if (!getFsStorage(fs)) return;
-        File file = createNewFile(fs, "/BruceRF/ProtoPirate", String(name) + ".sub");
+        File file = createNewFile(fs, "/SlenderRF/ProtoPirate", String(name) + ".sub");
         if (!file) {
             displayError("Cannot create file", true);
             return;
@@ -239,7 +239,7 @@ class ProtoPirate {
             displayError("No RAW waveform", true);
             return false;
         }
-        if (field(raw, "Bruce_Buffer_Full") == "1") {
+        if (field(raw, "Slender_Buffer_Full") == "1") {
             displayError("Capture is truncated", true);
             return false;
         }
@@ -399,7 +399,7 @@ class ProtoPirate {
             displayError("Invalid frequency", true);
             return;
         }
-        String presetName = field(data, "Bruce_RX_Preset");
+        String presetName = field(data, "Slender_RX_Preset");
         if (presetName.isEmpty()) presetName = field(data, "Preset");
         const auto *preset = rf_find_preset(presetName);
         int pi = -1;
@@ -470,7 +470,7 @@ class ProtoPirate {
                 raw,
                 false
             };
-            if (field(input, "Bruce_Buffer_Full") == "1")
+            if (field(input, "Slender_Buffer_Full") == "1")
                 unknown.text = "Capture buffer filled; waveform may be incomplete.";
             if (!live) {
                 remember(unknown);
@@ -578,7 +578,7 @@ class ProtoPirate {
             String raw = rfReceiveSignal(frequencies[fi], timeout, true, true, presets[pi], true, &receiveSession);
             if (EscPress) continue; // preserve Back for the list's exit handler
             if (!raw.isEmpty()) {
-                if (field(raw, "Bruce_RX_Preset") != presets[pi]) {
+                if (field(raw, "Slender_RX_Preset") != presets[pi]) {
                     displayError("Receive profile mismatch", true);
                     return;
                 }
@@ -710,14 +710,14 @@ public:
             else if (action == 4) {
                 JsonDocument catalogue;
                 if (!response(rf_protocol_catalog_json(), catalogue)) continue;
-                String text = "Shared Bruce beta + ProtoPirate protocols\nEmulation enabled by default\n\n";
+                String text = "Shared Slender + ProtoPirate protocols\nEmulation enabled by default\n\n";
                 for (JsonObject p : catalogue["protocols"].as<JsonArray>())
                     text += String(p["name"] | "") + ((p["encoder"] | false) ? ": RX + encoder\n" : ": RX\n");
                 view("Protocol catalogue", text);
             } else
                 view(
                     "About / limitations",
-                    "Native Bruce UI and one shared RF engine.\nRocketGod ProtoPirate 4.0 / 4c9afe58\n\n"
+                    "Native Slender CYD UI and one shared RF engine.\nRocketGod ProtoPirate 4.0 / 4c9afe58\n\n"
                     "Same codecs are used by RF Scan, file handling and the JS app.\n"
                     "Sending always requires confirmation. Encoding does not prove receiver acceptance.\n"
                     "Custom radio profiles, encrypted ProtoPirate keystores, model database, remote analyzer "
