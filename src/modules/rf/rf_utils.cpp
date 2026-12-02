@@ -360,17 +360,12 @@ bool initRfModule(String mode, float frequency) {
 
 void cc1101SetPaControl(bool txActive, bool rxActive) {
 #if defined(CC1101_TX_EN) && (CC1101_TX_EN >= 0)
-    // Skip TX_EN if NRF24 CSN is configured on the same GPIO (non-PA standard wiring).
-    if (bruceConfigPins.NRF24_bus.cs != (gpio_num_t)CC1101_TX_EN) {
-        pinMode(CC1101_TX_EN, OUTPUT);
-        digitalWrite(CC1101_TX_EN, txActive ? HIGH : LOW);
-    }
+    pinMode(CC1101_TX_EN, OUTPUT);
+    digitalWrite(CC1101_TX_EN, txActive ? HIGH : LOW);
 #endif
 #if defined(CC1101_RX_EN) && (CC1101_RX_EN >= 0)
-    if (bruceConfigPins.NRF24_bus.cs != (gpio_num_t)CC1101_RX_EN) {
-        pinMode(CC1101_RX_EN, OUTPUT);
-        digitalWrite(CC1101_RX_EN, rxActive ? HIGH : LOW);
-    }
+    pinMode(CC1101_RX_EN, OUTPUT);
+    digitalWrite(CC1101_RX_EN, rxActive ? HIGH : LOW);
 #endif
     (void)txActive;
     (void)rxActive;

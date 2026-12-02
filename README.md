@@ -32,7 +32,7 @@
   - All active RF/2.4GHz/BLE/IR/SDR jamming code and menus have been removed (`rf_jammer`, `nrf_jammer`, `nrf_jammer_api`, `ir_jammer`, `sdr`, `nrf_mousejack`, and BLE NRF24 Jam / Jam & Connect).
   - Passive monitoring tools such as `Jam Detect` are retained.
 - **Hardware VSPI Coexistence**:
-  - SD Card (`CS=5`), CC1101 (`CS=27`), NRF24 (`CSN=26`), and PN532 (`SS=17`) share the ESP32 hardware `VSPI` bus (`SCK=18`, `MISO=19`, `MOSI=23`) with non-clobbering CS parking and hardware SPI transactions for PN532 so SD card access stays reliable.
+  - SD Card (`CS=5`), CC1101 (`CS=27`), NRF24 (`CSN=4` default; `CSN=26` alt preset), and PN532 (`SS=17`) share the ESP32 hardware `VSPI` bus (`SCK=18`, `MISO=19`, `MOSI=23`) with non-clobbering CS parking and hardware SPI transactions for PN532 so SD card access stays reliable.
 
 ---
 
@@ -49,14 +49,14 @@
 | **CC1101 + E07-433M20S PA** | CS | `27` | Default RF module (`CC1101_SPI_MODULE`) |
 | | GDO0 (TX) / GDO2 (RX) | `22` / `35` | Shared TX/RX data pins |
 | | `TX_EN` / `RX_EN` | `4` / `0` | Automatic PA/LNA switching; `GPIO0` released on power-off |
-| **NRF24L01+PA+LNA** | CSN (Default) | `26` | Avoids conflict with CC1101 E07 `TX_EN` (`GPIO4`) |
-| | CSN (Alt Preset) | `4` | Selectable via **`Slender Std (CSN=4)`** preset in NRF24 menu |
+| **NRF24L01+PA+LNA** | CSN (Default) | `4` | Matches default CYD NRF24 wiring (`Slender Std (CSN=4)`) |
+| | CSN (Alt Preset) | `26` | Selectable via **`Slender PA (CSN=26)`** preset in NRF24 menu |
 | | CE / IRQ | `16` / `17` | `syncOtherRadio` disabled on preset switch |
 | **PN532 NFC/RFID (SPI)** | SS | `17` | Default RFID module (`PN532_SPI_MODULE`) via hardware VSPI |
 | **IR** | TX / RX | `22` / `35` | Configurable in settings |
 | **GPS (UART)** | RX / TX | `1` / `3` | `9600` baud default |
 
-> **Note on NRF24 CSN (`GPIO26` vs `GPIO4`)**: When using an E07-433M20S Sub-GHz PA module (`TX_EN=4`), keep NRF24 on the default **`CSN=26`** wiring. For standard non-PA builds where NRF24 CSN is wired to `GPIO4`, choose the **`Slender Std (CSN=4)`** pin preset inside the NRF24 menu (CC1101 PA control automatically skips toggling `GPIO4` when NRF24 owns `CSN=4`).
+> **Note on NRF24 CSN (`GPIO4` vs `GPIO26`)**: NRF24 defaults to **`CSN=4`** (`Slender Std (CSN=4)`) while keeping `CC1101_TX_EN=4` and `CC1101_RX_EN=0` enabled during Sub-GHz E07 PA operations. If your build wires NRF24 CSN to `GPIO26`, choose the **`Slender PA (CSN=26)`** pin preset inside the NRF24 menu.
 
 ---
 
@@ -69,8 +69,8 @@ Flash straight from Chrome, Edge, or Brave over USB with zero tools installed:
 ### Option 2: `esptool` CLI
 A prebuilt merged binary (`bootloader.bin` + `partitions.bin` + `firmware.bin`, ready to flash at address `0x0`) is included in [`firmware/Slender-CYD-2432S028-merged.bin`](./firmware/Slender-CYD-2432S028-merged.bin):
 
-- **Merged binary size**: `3,964,944` bytes (`0x3c8010`)
-- **SHA-256**: `8f4669d177f4d82059605c6dfc8153322904ce99d2dca39a0d8a22ac03e24127`
+- **Merged binary size**: `3,964,928` bytes (`0x3c8000`)
+- **SHA-256**: `2b2ba0f540722600a7ae21d57906f763f136a6a7070a4020aee7b948a424f716`
 
 Flash using `esptool` (replace `COMx` or `/dev/ttyUSB0` with your CYD serial port):
 

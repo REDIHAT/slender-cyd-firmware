@@ -113,15 +113,15 @@ void _setup_gpio() {
         (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, (gpio_num_t)35
     }; // sck,miso,mosi,cs,gdo0(tx),gdo2(rx)
     bruceConfigPins.NRF24_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)26, (gpio_num_t)16, (gpio_num_t)17
-    }; // sck,miso,mosi,cs(csn),ce,irq (CSN=26 avoids E07 TX_EN on GPIO 4)
+        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)4, (gpio_num_t)16, (gpio_num_t)17
+    }; // sck,miso,mosi,cs(csn),ce,irq
     bruceConfigPins.NRF24_presets = {
-        {"Slender PA (CSN=26)",
-         {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)26, (gpio_num_t)16, (gpio_num_t)17},
-         nullptr,
-         false},
         {"Slender Std (CSN=4)",
          {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)4, (gpio_num_t)16, (gpio_num_t)17},
+         nullptr,
+         false},
+        {"Slender PA (CSN=26)",
+         {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)26, (gpio_num_t)16, (gpio_num_t)17},
          nullptr,
          false},
     };
