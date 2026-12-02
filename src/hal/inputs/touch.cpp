@@ -128,6 +128,7 @@ static void touchResetPulse(const DeviceTouch &cfg) {
 bool hal_touch_init(const DeviceTouch &cfg, uint8_t i2c_addr, bool xpt_shared_spi) {
 #if defined(TOUCH_CTRL_XPT2046)
     (void)i2c_addr;
+    touch.setRotationZeroMap(cfg.SwapXY[0], cfg.MirrorX[0], cfg.MirrorY[0]);
     // Shared with the display: reuse its SPI instance (both sides take the SPI transaction lock)
 #if !defined(TFT_PARALLEL_8_BIT) // parallel displays have no SPI instance to share
     if (xpt_shared_spi) return touch.begin(&tft.getSPIinstance());

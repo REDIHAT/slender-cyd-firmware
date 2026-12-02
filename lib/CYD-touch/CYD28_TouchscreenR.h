@@ -117,6 +117,14 @@ public:
     void setRotation(uint8_t n) { rotation = n % 4; }
     void setThreshold(uint16_t th) { threshold = th; }
     void setTouch(uint16_t *parameters);
+    void setQuadCalibration(const uint16_t *corners);
+    void clearQuadCalibration() { _hasQuad = false; }
+    bool hasQuadCalibration() const { return _hasQuad; }
+    void setRotationZeroMap(bool swapXY, bool mirrorX, bool mirrorY) {
+        _baseSwapXY = swapXY;
+        _baseMirrorX = mirrorX;
+        _baseMirrorY = mirrorY;
+    }
     volatile bool isrWake = true;
 
 private:
@@ -134,6 +142,12 @@ private:
     uint16_t touchCalibration_x0 = CYD28_TouchR_CAL_XMIN, touchCalibration_x1 = CYD28_TouchR_CAL_XMAX,
              touchCalibration_y0 = CYD28_TouchR_CAL_YMIN, touchCalibration_y1 = CYD28_TouchR_CAL_YMAX;
     bool touchCalibration_rotate, touchCalibration_invert_x, touchCalibration_invert_y;
+    uint16_t _qX[4] = {0, 0, 0, 0};
+    uint16_t _qY[4] = {0, 0, 0, 0};
+    bool _hasQuad = false;
+    bool _baseSwapXY = true;
+    bool _baseMirrorX = true;
+    bool _baseMirrorY = false;
     uint32_t msraw = 0x80000000;
     uint8_t _delay;
     const int32_t sizeX_px;

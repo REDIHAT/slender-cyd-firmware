@@ -218,8 +218,7 @@ static int16_t besttwoavg(int16_t x, int16_t y, int16_t z) {
 }
 // ------------------------------------------------------------
 void CYD28_TouchR::update() {
-    int16_t xs[3] = {0, 0, 0};
-    int16_t ys[3] = {0, 0, 0};
+    int16_t data[6];
     int z;
 #if CYD28_TouchR_IRQ >= 0
     if (!isrWake && digitalRead(CYD28_TouchR_IRQ) == LOW) {
@@ -241,28 +240,14 @@ void CYD28_TouchR::update() {
     int16_t z2 = transfer16(0x91 /* X */) >> 3;
     z -= z2;
     if (z >= threshold) {
-        // Settle X and Y axes separately with dedicated dummy conversions so X drive charge never
-        // bleeds into Y samples (which drives horizontal coordinates in portrait orientation).
-        delayMicroseconds(25);
-        (void)transfer16(0x91 /* X */);
-        delayMicroseconds(10);
-        xs[0] = transfer16(0x91 /* X */) >> 3;
-        delayMicroseconds(10);
-        xs[1] = transfer16(0x91 /* X */) >> 3;
-        delayMicroseconds(10);
-        xs[2] = transfer16(0xD1 /* Y dummy */) >> 3;
-
-        delayMicroseconds(30);
-        (void)transfer16(0xD1 /* Y */);
-        delayMicroseconds(10);
-        ys[0] = transfer16(0xD1 /* Y */) >> 3;
-        delayMicroseconds(10);
-        ys[1] = transfer16(0xD0 /* Y + prepare PENIRQ power-down */) >> 3;
-        ys[2] = transfer16(0) >> 3;
-    } else {
-        (void)transfer16(0xD0 /* power down + re-enable PENIRQ */);
-        (void)transfer16(0);
-    }
+        transfer16(0x91 /* X */); // dummy X measure, 1st is always noisy
+        data[0] = transfer16(0xD1 /* Y */) >> 3;
+        data[1] = transfer16(0x91 /* X */) >> 3; // make 3 x-y measurements
+        data[2] = transfer16(0xD1 /* Y */) >> 3;
+        data[3] = transfer16(0x91 /* X */) >> 3;
+    } else data[0] = data[1] = data[2] = data[3] = 0;
+    data[4] = transfer16(0xD0 /* Y */) >> 3;
+    data[5] = transfer16(0) >> 3;
 
     digitalWrite(CYD28_TouchR_CS, HIGH);
 
@@ -281,8 +266,8 @@ void CYD28_TouchR::update() {
     }
     zraw = z;
 
-    int16_t x = besttwoavg(xs[0], xs[1], xs[2]);
-    int16_t y = besttwoavg(ys[0], ys[1], ys[2]);
+    int16_t x = besttwoavg(data[0], data[2], data[4]);
+    int16_t y = besttwoavg(data[1], data[3], data[5]);
 
     if (z >= threshold) {
         msraw = now; // good read completed, set wait
@@ -295,6 +280,59 @@ void CYD28_TouchR::update() {
 void CYD28_TouchR::convertRawXY(uint16_t *x, uint16_t *y) {
     const int32_t x_tmp = *x;
     const int32_t y_tmp = *y;
+
+    if (_hasQuad) {
+        // Solve P(u, v) = (x_tmp, y_tmp) on the calibrated 4-corner quadrilateral (TL, TR, BR, BL)
+        // in rotation-0 screen space so trapezoidal/skewed panels stay linear edge-to-edge.
+        const float ax = float(_qX[0]), ay = float(_qY[0]);
+        const float bx = float(_qX[1]) - ax, by = float(_qY[1]) - ay;
+        const float cx = float(_qX[3]) - ax, cy = float(_qY[3]) - ay;
+        const float dx = float(_qX[0]) - float(_qX[1]) + float(_qX[2]) - float(_qX[3]);
+        const float dy = float(_qY[0]) - float(_qY[1]) + float(_qY[2]) - float(_qY[3]);
+
+        float u = 0.5f, v = 0.5f;
+        for (uint8_t iter = 0; iter < 6; ++iter) {
+            const float fx = ax + bx * u + cx * v + dx * u * v - float(x_tmp);
+            const float fy = ay + by * u + cy * v + dy * u * v - float(y_tmp);
+            const float jux = bx + dx * v, juy = by + dy * v;
+            const float jvx = cx + dx * u, jvy = cy + dy * u;
+            const float det = jux * jvy - juy * jvx;
+            if (det > -1.0f && det < 1.0f) break;
+            u -= (fx * jvy - fy * jvx) / det;
+            v -= (-fx * juy + fy * jux) / det;
+            if (u < -0.25f) u = -0.25f;
+            else if (u > 1.25f) u = 1.25f;
+            if (v < -0.25f) v = -0.25f;
+            else if (v > 1.25f) v = 1.25f;
+        }
+        if (u < 0.0f) u = 0.0f;
+        else if (u > 1.0f) u = 1.0f;
+        if (v < 0.0f) v = 0.0f;
+        else if (v > 1.0f) v = 1.0f;
+
+        // Convert solved rotation-0 (u, v) back into pre-touchCfg coordinates so hal_touch_read()'s
+        // per-rotation SwapXY/MirrorX/MirrorY table stays exact across all 4 display rotations.
+        float nx = u;
+        float ny = v;
+        if (_baseMirrorX) nx = 1.0f - nx;
+        if (_baseMirrorY) ny = 1.0f - ny;
+        if (_baseSwapXY) {
+            const float t = nx;
+            nx = ny;
+            ny = t;
+        }
+
+        int32_t xx = (int32_t)(nx * float(sizeX_px - 1) + 0.5f);
+        int32_t yy = (int32_t)(ny * float(sizeY_px - 1) + 0.5f);
+        if (xx < 0) xx = 0;
+        if (xx >= sizeX_px) xx = sizeX_px - 1;
+        if (yy < 0) yy = 0;
+        if (yy >= sizeY_px) yy = sizeY_px - 1;
+        *x = (uint16_t)xx;
+        *y = (uint16_t)yy;
+        return;
+    }
+
     const int32_t rawX = touchCalibration_rotate ? y_tmp : x_tmp;
     const int32_t rawY = touchCalibration_rotate ? x_tmp : y_tmp;
     const int32_t dx = (int32_t)touchCalibration_x1 - (int32_t)touchCalibration_x0;
@@ -313,6 +351,15 @@ void CYD28_TouchR::convertRawXY(uint16_t *x, uint16_t *y) {
 
     *x = (uint16_t)xx;
     *y = (uint16_t)yy;
+}
+
+void CYD28_TouchR::setQuadCalibration(const uint16_t *corners) {
+    if (!corners) return;
+    for (uint8_t i = 0; i < 4; ++i) {
+        _qX[i] = corners[i * 2];
+        _qY[i] = corners[i * 2 + 1];
+    }
+    _hasQuad = true;
 }
 
 /***************************************************************************************

@@ -1917,7 +1917,21 @@ extern CYD28_TouchR touch; // defined by hal/inputs/touch.cpp
 static constexpr const char *TOUCH_CAL_NAMESPACE = "touch_cal";
 
 static bool validTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1) {
-    return x0 > 0 && x1 > 0 && y0 > 0 && y1 > 0 && x0 != x1 && y0 != y1;
+    return x0 > 0 && x1 > 0 && y0 > 0 && y1 > 0 && abs(int32_t(x1) - int32_t(x0)) >= 800 &&
+           abs(int32_t(y1) - int32_t(y0)) >= 800;
+}
+
+static bool validQuadCalibration(const uint16_t corners[8]) {
+    for (uint8_t i = 0; i < 8; ++i) {
+        if (corners[i] == 0 || corners[i] > 4095) return false;
+    }
+    int64_t area2 = 0;
+    for (uint8_t i = 0; i < 4; ++i) {
+        const uint8_t j = (i + 1) % 4;
+        area2 += int64_t(corners[i * 2]) * corners[j * 2 + 1] - int64_t(corners[j * 2]) * corners[i * 2 + 1];
+    }
+    if (area2 < 0) area2 = -area2;
+    return area2 >= 1200000;
 }
 
 static esp_err_t readTouchCalibrationItems(
@@ -1939,7 +1953,9 @@ static esp_err_t readTouchCalibrationItems(
     return err;
 }
 
-static bool getTouchCalibration(uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16_t &y1, uint8_t &rot) {
+static bool getTouchCalibration(
+    uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16_t &y1, uint8_t &rot, uint16_t corners[8]
+) {
     x0 = x1 = y0 = y1 = 0;
     rot = 0;
 
@@ -1949,9 +1965,12 @@ static bool getTouchCalibration(uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16
         return false;
     }
     esp_err_t err = readTouchCalibrationItems(handle, x0, x1, y0, y1, rot);
+    size_t qLen = sizeof(uint16_t) * 8;
+    esp_err_t qErr = nvs_get_blob(handle, "quad", corners, &qLen);
     nvs_close(handle);
     rot &= 0x07;
-    return err == ESP_OK && validTouchCalibration(x0, x1, y0, y1);
+    return err == ESP_OK && validTouchCalibration(x0, x1, y0, y1) && qErr == ESP_OK &&
+           qLen == sizeof(uint16_t) * 8 && validQuadCalibration(corners);
 }
 
 // Loads the calibration from the NVS namespace "touch_cal" and applies it to the touch driver.
@@ -1959,29 +1978,30 @@ static bool getTouchCalibration(uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16
 bool loadTouchCalibration() {
     uint16_t x0, x1, y0, y1;
     uint8_t rot;
+    uint16_t corners[8] = {0};
 
-    if (!getTouchCalibration(x0, x1, y0, y1, rot)) {
+    if (!getTouchCalibration(x0, x1, y0, y1, rot, corners)) {
         Serial.println("loadTouchCalibration: Failed to load valid calibration data");
         return false;
     }
 
     uint16_t parameters[5] = {x0, x1, y0, y1, rot};
     touch.setTouch(parameters);
+    touch.setQuadCalibration(corners);
     Serial.printf(
-        "loadTouchCalibration: Loaded calibration - x0:%u x1:%u y0:%u y1:%u rot:%u\n", x0, x1, y0, y1, rot
+        "loadTouchCalibration: Loaded calibration - x0:%u x1:%u y0:%u y1:%u rot:%u (quad enabled)\n",
+        x0, x1, y0, y1, rot
     );
     return true;
 }
 
-bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, uint8_t rot) {
+static bool saveTouchCalibrationFull(
+    uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, uint8_t rot, const uint16_t corners[8]
+) {
     if (!validTouchCalibration(x0, x1, y0, y1)) {
         Serial.printf(
             "saveTouchCalibration: Invalid calibration - x0:%u x1:%u y0:%u y1:%u rot:%u\n",
-            x0,
-            x1,
-            y0,
-            y1,
-            rot
+            x0, x1, y0, y1, rot
         );
         return false;
     }
@@ -1999,6 +2019,9 @@ bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, ui
     err |= nvs_set_u16(handle, "y0", y0);
     err |= nvs_set_u16(handle, "y1", y1);
     err |= nvs_set_u8(handle, "r", rot);
+    if (corners && validQuadCalibration(corners)) {
+        err |= nvs_set_blob(handle, "quad", corners, sizeof(uint16_t) * 8);
+    }
     if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
 
@@ -2010,6 +2033,10 @@ bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, ui
     }
     Serial.printf("saveTouchCalibration: Failed to save calibration data: %s\n", esp_err_to_name(err));
     return false;
+}
+
+bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, uint8_t rot) {
+    return saveTouchCalibrationFull(x0, x1, y0, y1, rot, nullptr);
 }
 
 // Asks the user to touch the 4 corners, computes the calibration, applies it and stores it in NVS.
@@ -2133,9 +2160,17 @@ void calibrateTouch() {
     };
 
     RawTouchPoint p[4];
-    for (uint8_t i = 0; i < 4; ++i) {
-        drawArrow(i);
-        p[i] = readRawPoint();
+    uint16_t corners[8] = {0};
+    for (uint8_t attempt = 0; attempt < 3; ++attempt) {
+        for (uint8_t i = 0; i < 4; ++i) {
+            drawArrow(i);
+            p[i] = readRawPoint();
+            corners[i * 2] = p[i].x;
+            corners[i * 2 + 1] = p[i].y;
+        }
+        if (validQuadCalibration(corners)) break;
+        tft.fillRect(0, _h / 2 + lineHeight * 2, _w, lineHeight * 2, bruceConfig.bgColor);
+        drawCenteredLine("Tap all 4 corners again", _h / 2 + lineHeight * 2);
     }
 
     const int32_t leftRawX = (int32_t(p[0].x) + p[3].x) / 2;
@@ -2168,18 +2203,12 @@ void calibrateTouch() {
 
     uint16_t parameters[5] = {xMin, xMax, yMin, yMax, rot};
     touch.setTouch(parameters);
-    saveTouchCalibration(xMin, xMax, yMin, yMax, rot);
+    if (validQuadCalibration(corners)) touch.setQuadCalibration(corners);
+    saveTouchCalibrationFull(xMin, xMax, yMin, yMax, rot, corners);
 
     Serial.printf(
-        "calibrateTouch: x0:%u x1:%u y0:%u y1:%u rot:%u swap:%u invX:%u invY:%u\n",
-        xMin,
-        xMax,
-        yMin,
-        yMax,
-        rot,
-        swapXY,
-        invertX,
-        invertY
+        "calibrateTouch: TL(%u,%u) TR(%u,%u) BR(%u,%u) BL(%u,%u) rot:%u\n",
+        p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y, rot
     );
     tft.setRotation(bruceConfigPins.rotation);
     tft.fillScreen(bruceConfig.bgColor);
